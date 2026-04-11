@@ -16,6 +16,11 @@
 
 #include "Common.h"
 
+#include <android-base/file.h>
+#include <android-base/logging.h>
+#include <android-base/parseint.h>
+#include <android-base/strings.h>
+#include <google/protobuf/text_format.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>
@@ -32,11 +37,6 @@
 #include <string>
 #include <unordered_set>
 #include <vector>
-
-#include <android-base/file.h>
-#include <android-base/logging.h>
-#include <android-base/strings.h>
-#include <google/protobuf/text_format.h>
 
 #include "sysprop.pb.h"
 
@@ -103,6 +103,94 @@ bool IsCorrectPropertyName(const std::string& name) {
 bool IsCorrectApiName(const std::string& name) {
   static std::unordered_set<char> allowed{'_', '-'};
   return IsCorrectName(name, allowed);
+}
+
+Result<void> ValidateDefaultValue(const sysprop::Property& prop,
+                                  const std::string& value, sysprop::Type type) {
+  if (value.empty()) {
+    return Errorf("Default value cannot be empty");
+  }
+
+  switch (type) {
+    case sysprop::Boolean: {
+      std::string lower = value;
+      std::transform(lower.begin(), lower.end(), lower.begin(), ::tolower);
+      if (lower != "1" && lower != "true" && lower != "0" && lower != "false") {
+        return Errorf("Invalid boolean value \"{}\" for property \"{}\"", value,
+                      prop.prop_name());
+      }
+      break;
+    }
+    case sysprop::Integer: {
+      std::int32_t ret;
+      if (!android::base::ParseInt(value, &ret)) {
+        return Errorf("Invalid integer value \"{}\" for property \"{}\"", value,
+                      prop.prop_name());
+      }
+      break;
+    }
+    case sysprop::UInt: {
+      std::uint32_t ret;
+      if (!android::base::ParseUint(value, &ret)) {
+        return Errorf(
+            "Invalid unsigned integer value \"{}\" for property \"{}\"", value,
+            prop.prop_name());
+      }
+      break;
+    }
+    case sysprop::Long: {
+      std::int64_t ret;
+      if (!android::base::ParseInt(value, &ret)) {
+        return Errorf("Invalid long integer value \"{}\" for property \"{}\"",
+                      value, prop.prop_name());
+      }
+      break;
+    }
+    case sysprop::ULong: {
+      std::uint64_t ret;
+      if (!android::base::ParseUint(value, &ret)) {
+        return Errorf(
+            "Invalid unsigned long integer value \"{}\" for property \"{}\"",
+            value, prop.prop_name());
+      }
+      break;
+    }
+    case sysprop::Double: {
+      int old_errno = errno;
+      errno = 0;
+      char* end;
+      std::strtod(value.c_str(), &end);
+      if (errno != 0 || value.c_str() == end || *end != '\0') {
+        errno = old_errno;
+        return Errorf("Invalid double value \"{}\" for property \"{}\"", value,
+                      prop.prop_name());
+      }
+      errno = old_errno;
+      break;
+    }
+    case sysprop::Enum: {
+      std::vector<std::string> names =
+          android::base::Split(prop.enum_values(), "|");
+      bool found = false;
+      std::string upper_val = ToUpper(value);
+      for (const std::string& name : names) {
+        if (ToUpper(name) == upper_val) {
+          found = true;
+          break;
+        }
+      }
+      if (!found) {
+        return Errorf("Invalid enum value \"{}\" for property \"{}\"", value,
+                      prop.prop_name());
+      }
+      break;
+    }
+    case sysprop::String:
+      break;
+    default:
+      break;
+  }
+  return {};
 }
 
 Result<void> ValidateProp(const sysprop::Properties& props,
@@ -194,6 +282,63 @@ Result<void> ValidateProp(const sysprop::Properties& props,
                                   prop.type() == sysprop::BooleanList)) {
     return Errorf("Prop \"{}\" has integer_as_bool: true, but not a boolean",
                   prop_name);
+  }
+
+  if (!prop.default_value().empty()) {
+    if (IsListProp(prop)) {
+      sysprop::Type element_type;
+      switch (prop.type()) {
+        case sysprop::BooleanList:
+          element_type = sysprop::Boolean;
+          break;
+        case sysprop::IntegerList:
+          element_type = sysprop::Integer;
+          break;
+        case sysprop::LongList:
+          element_type = sysprop::Long;
+          break;
+        case sysprop::DoubleList:
+          element_type = sysprop::Double;
+          break;
+        case sysprop::StringList:
+          element_type = sysprop::String;
+          break;
+        case sysprop::EnumList:
+          element_type = sysprop::Enum;
+          break;
+        case sysprop::UIntList:
+          element_type = sysprop::UInt;
+          break;
+        case sysprop::ULongList:
+          element_type = sysprop::ULong;
+          break;
+        default:
+          __builtin_unreachable();
+      }
+
+      const char* p = prop.default_value().c_str();
+      for (;;) {
+        const char* r = p;
+        std::string value;
+        while (*r != ',') {
+          if (*r == '\\') ++r;
+          if (*r == '\0') break;
+          value += *r++;
+        }
+        if (auto res = ValidateDefaultValue(prop, value, element_type);
+            !res.ok()) {
+          return res;
+        }
+        if (*r == '\0') break;
+        p = r + 1;
+      }
+    } else {
+      if (auto res =
+              ValidateDefaultValue(prop, prop.default_value(), prop.type());
+          !res.ok()) {
+        return res;
+      }
+    }
   }
 
   return {};
