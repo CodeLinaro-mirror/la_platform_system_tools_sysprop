@@ -141,8 +141,8 @@ pub fn test_string() -> std::result::Result<Option<String>, SysPropError> {
         Ok(Some(val)) => parsers_formatters::parse(val.as_str()).map_err(SysPropError::ParseError).map(Some),
         Ok(None) => Ok(None),
     };
-    if result.is_ok() { return result; }
-    log::debug!("Failed to fetch the original property 'android.test.string' ('{}'), falling back to the legacy one 'legacy.android.test.string'.", result.unwrap_err());
+    if result.is_ok() && result.as_ref().unwrap().is_some() { return result; }
+    log::debug!("Failed to fetch the original property 'android.test.string' (fallback to legacy 'legacy.android.test.string').");
     match system_properties::read("legacy.android.test.string") {
         Err(e) => Err(SysPropError::FetchError(e)),
         Ok(Some(val)) => parsers_formatters::parse(val.as_str()).map_err(SysPropError::ParseError).map(Some),
@@ -290,8 +290,8 @@ pub fn test_string() -> std::result::Result<Option<String>, SysPropError> {
         Ok(Some(val)) => parsers_formatters::parse(val.as_str()).map_err(SysPropError::ParseError).map(Some),
         Ok(None) => Ok(None),
     };
-    if result.is_ok() { return result; }
-    log::debug!("Failed to fetch the original property 'android.test.string' ('{}'), falling back to the legacy one 'legacy.android.test.string'.", result.unwrap_err());
+    if result.is_ok() && result.as_ref().unwrap().is_some() { return result; }
+    log::debug!("Failed to fetch the original property 'android.test.string' (fallback to legacy 'legacy.android.test.string').");
     match system_properties::read("legacy.android.test.string") {
         Err(e) => Err(SysPropError::FetchError(e)),
         Ok(Some(val)) => parsers_formatters::parse(val.as_str()).map_err(SysPropError::ParseError).map(Some),

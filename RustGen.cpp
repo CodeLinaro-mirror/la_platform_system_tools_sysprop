@@ -308,11 +308,13 @@ std::string GenerateRustSource(sysprop::Properties props, sysprop::Scope scope) 
     writer.Write("};\n");
     // Try legacy property
     if (!prop.legacy_prop_name().empty()) {
-      writer.Write("if result.is_ok() { return result; }\n");
+      writer.Write(
+          "if result.is_ok() && result.as_ref().unwrap().is_some() { return "
+          "result; }\n");
       // Avoid omitting the error when fallback to legacy.
       writer.Write(
-          "log::debug!(\"Failed to fetch the original property '%s' ('{}'), "
-          "falling back to the legacy one '%s'.\", result.unwrap_err());\n",
+          "log::debug!(\"Failed to fetch the original property '%s' (fallback "
+          "to legacy '%s').\");\n",
           prop.prop_name().c_str(), prop.legacy_prop_name().c_str());
       writer.Write("match system_properties::read(\"%s\") {\n",
                    prop.legacy_prop_name().c_str());

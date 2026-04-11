@@ -226,7 +226,7 @@ T GetProp(const char* key, const char* legacy = nullptr, const char* default_val
 #endif
     if (value.empty() && legacy) {
         ALOGV("prop %s doesn't exist; fallback to legacy prop %s", key, legacy);
-        return GetProp<T>(legacy);
+        return GetProp<T>(legacy, nullptr, default_val);
     }
     if (value.empty() && default_val) {
         value = default_val;
