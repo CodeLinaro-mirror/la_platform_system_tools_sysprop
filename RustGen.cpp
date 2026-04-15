@@ -383,7 +383,7 @@ Result<void> GenerateRustLibrary(const std::string& input_file_path,
                                  const std::string& rust_output_dir) {
   sysprop::Properties props;
 
-  if (auto res = ParseProps(input_file_path); res.ok()) {
+  if (auto res = ParseProps(input_file_path); res.has_value()) {
     props = std::move(*res);
   } else {
     return res.error();

@@ -488,7 +488,7 @@ Result<void> GenerateJavaLibrary(const std::string& input_file_path,
                                  const std::string& java_output_dir) {
   sysprop::Properties props;
 
-  if (auto res = ParseProps(input_file_path); res.ok()) {
+  if (auto res = ParseProps(input_file_path); res.has_value()) {
     props = std::move(*res);
   } else {
     return res.error();

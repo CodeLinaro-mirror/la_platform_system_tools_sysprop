@@ -326,7 +326,7 @@ Result<void> ValidateProp(const sysprop::Properties& props,
           value += *r++;
         }
         if (auto res = ValidateDefaultValue(prop, value, element_type);
-            !res.ok()) {
+            !res.has_value()) {
           return res;
         }
         if (*r == '\0') break;
@@ -335,7 +335,7 @@ Result<void> ValidateProp(const sysprop::Properties& props,
     } else {
       if (auto res =
               ValidateDefaultValue(prop, prop.default_value(), prop.type());
-          !res.ok()) {
+          !res.has_value()) {
         return res;
       }
     }
@@ -362,7 +362,7 @@ Result<void> ValidateProps(const sysprop::Properties& props) {
 
   for (int i = 0; i < props.prop_size(); ++i) {
     const auto& prop = props.prop(i);
-    if (auto res = ValidateProp(props, prop); !res.ok()) return res;
+    if (auto res = ValidateProp(props, prop); !res.has_value()) return res;
   }
 
   std::unordered_set<std::string> prop_names;
@@ -452,7 +452,7 @@ Result<sysprop::Properties> ParseProps(const std::string& input_file_path) {
   SetDefaultValues(&ret);
 
   // validate after filling default values such as prop_name
-  if (auto res = ValidateProps(ret); !res.ok()) {
+  if (auto res = ValidateProps(ret); !res.has_value()) {
     return res.error();
   }
 
@@ -485,7 +485,7 @@ Result<sysprop::SyspropLibraryApis> ParseApiFile(
     SetDefaultValues(props);
 
     // validate after filling default values such as prop_name
-    if (auto res = ValidateProps(*props); !res.ok()) {
+    if (auto res = ValidateProps(*props); !res.has_value()) {
       return res.error();
     }
   }

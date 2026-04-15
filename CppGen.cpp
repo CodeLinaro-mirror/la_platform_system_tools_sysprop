@@ -535,7 +535,7 @@ Result<void> GenerateCppFiles(const std::string& input_file_path,
                               const std::string& include_name) {
   sysprop::Properties props;
 
-  if (auto res = ParseProps(input_file_path); res.ok()) {
+  if (auto res = ParseProps(input_file_path); res.has_value()) {
     props = std::move(*res);
   } else {
     return res.error();
