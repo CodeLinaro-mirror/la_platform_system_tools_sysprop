@@ -86,6 +86,16 @@ cc_test_host {
         "tests/*.cpp",
     ],
     whole_static_libs: ["libcom.android.sysprop.tests"],
+    data: [
+        "tests/TestProperties.sysprop",
+        "tests/testdata/TestProperties.sysprop.h.expected",
+        "tests/testdata/TestProperties.sysprop.public.h.expected",
+        "tests/testdata/TestProperties.sysprop.cpp.expected",
+        "tests/testdata/TestProperties.java.internal.expected",
+        "tests/testdata/TestProperties.java.public.expected",
+        "tests/testdata/TestProperties.rs.internal.expected",
+        "tests/testdata/TestProperties.rs.public.expected",
+    ],
     test_options: {
         unit_test: true,
     },
