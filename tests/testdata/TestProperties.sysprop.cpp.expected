@@ -86,6 +86,22 @@ std::string FormatValue(std::optional<test_enum_list_values> value) {
     __builtin_unreachable();
 }
 
+constexpr const std::pair<const char*, default_enum_values> default_enum_list[] = {
+    {"a", default_enum_values::A},
+    {"b", default_enum_values::B},
+    {"c", default_enum_values::C},
+};
+
+template <>
+std::optional<default_enum_values> DoParse(const char* str) {
+    for (auto [name, val] : default_enum_list) {
+        if (strcmp(str, name) == 0) {
+            return val;
+        }
+    }
+    return std::nullopt;
+}
+
 template <typename T> constexpr bool is_vector = false;
 
 template <typename T> constexpr bool is_vector<std::vector<T>> = true;
@@ -393,6 +409,50 @@ std::vector<std::optional<test_enum_list_values>> test_enum_list() {
 
 bool test_enum_list(const std::vector<std::optional<test_enum_list_values>>& value) {
     return SetProp("test.enum_list", FormatValue(value).c_str());
+}
+
+std::optional<std::int32_t> public_int() {
+    return GetProp<std::optional<std::int32_t>>("test.public_int");
+}
+
+bool public_int(const std::optional<std::int32_t>& value) {
+    return SetProp("test.public_int", FormatValue(value).c_str());
+}
+
+std::optional<std::string> readonly_string() {
+    return GetProp<std::optional<std::string>>("test.readonly_string", "legacy.test.string");
+}
+
+std::optional<bool> writeonce_bool() {
+    return GetProp<std::optional<bool>>("ro.test.writeonce_bool");
+}
+
+bool writeonce_bool(const std::optional<bool>& value) {
+    return SetProp("ro.test.writeonce_bool", FormatValue(value).c_str());
+}
+
+std::vector<std::optional<std::string>> deprecated_strlist() {
+    return GetProp<std::vector<std::optional<std::string>>>("test.deprecated_strlist");
+}
+
+bool deprecated_strlist(const std::vector<std::optional<std::string>>& value) {
+    return SetProp("test.deprecated_strlist", FormatValue(value).c_str());
+}
+
+bool default_bool() {
+    return GetProp<std::optional<bool>>("test.default_bool", nullptr, "true").value();
+}
+
+std::int32_t default_int() {
+    return GetProp<std::optional<std::int32_t>>("test.default_int", nullptr, "123").value();
+}
+
+std::string default_string() {
+    return GetProp<std::optional<std::string>>("test.default_string", nullptr, "default_str").value();
+}
+
+default_enum_values default_enum() {
+    return GetProp<std::optional<default_enum_values>>("test.default_enum", nullptr, "b").value();
 }
 
 }  // namespace android::sysprop::test::TestProperties

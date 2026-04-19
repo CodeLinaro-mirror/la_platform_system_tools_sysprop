@@ -347,4 +347,87 @@ public final class TestProperties {
     public static void test_enum_list(List<test_enum_list_values> value) {
         SystemProperties.set("test.enum_list", value == null ? "" : formatEnumList(value, test_enum_list_values::getPropValue));
     }
+
+    public static Optional<Integer> public_int() {
+        String value = SystemProperties.get("test.public_int");
+        return Optional.ofNullable(tryParseInteger(value));
+    }
+
+    public static void public_int(Integer value) {
+        SystemProperties.set("test.public_int", value == null ? "" : value.toString());
+    }
+
+    public static Optional<String> readonly_string() {
+        String value = SystemProperties.get("test.readonly_string");
+        if ("".equals(value)) {
+            Log.v("TestProperties", "prop test.readonly_string doesn't exist; fallback to legacy prop legacy.test.string");
+            value = SystemProperties.get("legacy.test.string");
+        }
+        return Optional.ofNullable(tryParseString(value));
+    }
+
+    public static Optional<Boolean> writeonce_bool() {
+        String value = SystemProperties.get("ro.test.writeonce_bool");
+        return Optional.ofNullable(tryParseBoolean(value));
+    }
+
+    public static void writeonce_bool(Boolean value) {
+        SystemProperties.set("ro.test.writeonce_bool", value == null ? "" : value.toString());
+    }
+
+    @Deprecated
+    public static List<String> deprecated_strlist() {
+        String value = SystemProperties.get("test.deprecated_strlist");
+        return tryParseList(v -> tryParseString(v), value);
+    }
+
+    @Deprecated
+    public static void deprecated_strlist(List<String> value) {
+        SystemProperties.set("test.deprecated_strlist", value == null ? "" : formatList(value));
+    }
+
+    public static Boolean default_bool() {
+        String value = SystemProperties.get("test.default_bool");
+        if ("".equals(value)) {
+            value = "true";
+        }
+        return Optional.ofNullable(tryParseBoolean(value)).orElse(null);
+    }
+
+    public static Integer default_int() {
+        String value = SystemProperties.get("test.default_int");
+        if ("".equals(value)) {
+            value = "123";
+        }
+        return Optional.ofNullable(tryParseInteger(value)).orElse(null);
+    }
+
+    public static String default_string() {
+        String value = SystemProperties.get("test.default_string");
+        if ("".equals(value)) {
+            value = "default_str";
+        }
+        return Optional.ofNullable(tryParseString(value)).orElse(null);
+    }
+
+    public static enum default_enum_values {
+        A("a"),
+        B("b"),
+        C("c");
+        private final String propValue;
+        private default_enum_values(String propValue) {
+            this.propValue = propValue;
+        }
+        public String getPropValue() {
+            return propValue;
+        }
+    }
+
+    public static default_enum_values default_enum() {
+        String value = SystemProperties.get("test.default_enum");
+        if ("".equals(value)) {
+            value = "b";
+        }
+        return Optional.ofNullable(tryParseEnum(default_enum_values::valueOf, value)).orElse(null);
+    }
 }

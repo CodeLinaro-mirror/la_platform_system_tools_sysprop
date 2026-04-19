@@ -75,4 +75,29 @@ enum class test_enum_list_values {
 std::vector<std::optional<test_enum_list_values>> test_enum_list();
 bool test_enum_list(const std::vector<std::optional<test_enum_list_values>>& value);
 
+std::optional<std::int32_t> public_int();
+bool public_int(const std::optional<std::int32_t>& value);
+
+std::optional<std::string> readonly_string();
+
+std::optional<bool> writeonce_bool();
+bool writeonce_bool(const std::optional<bool>& value);
+
+[[deprecated]] std::vector<std::optional<std::string>> deprecated_strlist();
+[[deprecated]] bool deprecated_strlist(const std::vector<std::optional<std::string>>& value);
+
+bool default_bool();
+
+std::int32_t default_int();
+
+std::string default_string();
+
+enum class default_enum_values {
+    A,
+    B,
+    C,
+};
+
+default_enum_values default_enum();
+
 }  // namespace android::sysprop::test::TestProperties

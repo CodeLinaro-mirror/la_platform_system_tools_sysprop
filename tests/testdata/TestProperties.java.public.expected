@@ -159,4 +159,42 @@ public final class TestProperties {
 
         return joiner.toString();
     }
+
+    public static Optional<Integer> public_int() {
+        String value = SystemProperties.get("test.public_int");
+        return Optional.ofNullable(tryParseInteger(value));
+    }
+
+    public static void public_int(Integer value) {
+        SystemProperties.set("test.public_int", value == null ? "" : value.toString());
+    }
+
+    public static Optional<String> readonly_string() {
+        String value = SystemProperties.get("test.readonly_string");
+        if ("".equals(value)) {
+            Log.v("TestProperties", "prop test.readonly_string doesn't exist; fallback to legacy prop legacy.test.string");
+            value = SystemProperties.get("legacy.test.string");
+        }
+        return Optional.ofNullable(tryParseString(value));
+    }
+
+    public static Optional<Boolean> writeonce_bool() {
+        String value = SystemProperties.get("ro.test.writeonce_bool");
+        return Optional.ofNullable(tryParseBoolean(value));
+    }
+
+    public static void writeonce_bool(Boolean value) {
+        SystemProperties.set("ro.test.writeonce_bool", value == null ? "" : value.toString());
+    }
+
+    @Deprecated
+    public static List<String> deprecated_strlist() {
+        String value = SystemProperties.get("test.deprecated_strlist");
+        return tryParseList(v -> tryParseString(v), value);
+    }
+
+    @Deprecated
+    public static void deprecated_strlist(List<String> value) {
+        SystemProperties.set("test.deprecated_strlist", value == null ? "" : formatList(value));
+    }
 }

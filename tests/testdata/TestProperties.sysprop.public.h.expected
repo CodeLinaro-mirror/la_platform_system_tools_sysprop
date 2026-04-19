@@ -9,5 +9,15 @@
 
 namespace android::sysprop::test::TestProperties {
 
+std::optional<std::int32_t> public_int();
+bool public_int(const std::optional<std::int32_t>& value);
+
+std::optional<std::string> readonly_string();
+
+std::optional<bool> writeonce_bool();
+bool writeonce_bool(const std::optional<bool>& value);
+
+[[deprecated]] std::vector<std::optional<std::string>> deprecated_strlist();
+[[deprecated]] bool deprecated_strlist(const std::vector<std::optional<std::string>>& value);
 
 }  // namespace android::sysprop::test::TestProperties
