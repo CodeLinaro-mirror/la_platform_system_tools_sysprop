@@ -212,7 +212,7 @@ template <typename T>
 }
 
 template <typename T>
-T GetProp(const char* key, const char* legacy = nullptr, const char* default_val = nullptr) {
+T GetProp(const char* key, const char* legacy = nullptr) {
     std::string value;
 #ifdef __BIONIC__
     auto pi = __system_property_find(key);
@@ -226,10 +226,7 @@ T GetProp(const char* key, const char* legacy = nullptr, const char* default_val
 #endif
     if (value.empty() && legacy) {
         ALOGV("prop %s doesn't exist; fallback to legacy prop %s", key, legacy);
-        return GetProp<T>(legacy, nullptr, default_val);
-    }
-    if (value.empty() && default_val) {
-        value = default_val;
+        return GetProp<T>(legacy, nullptr);
     }
     return TryParse<T>(value.c_str());
 }
@@ -311,6 +308,26 @@ std::string GetCppPropTypeName(const sysprop::Property& prop) {
       return "std::vector<std::optional<std::uint64_t>>";
     default:
       __builtin_unreachable();
+  }
+}
+
+std::string GetLiteralDefaultValue(const sysprop::Property& prop) {
+  const std::string& val = prop.default_value();
+  switch (prop.type()) {
+    case sysprop::Boolean:
+      return val;
+    case sysprop::Integer:
+    case sysprop::Long:
+    case sysprop::UInt:
+    case sysprop::ULong:
+    case sysprop::Double:
+      return val;
+    case sysprop::String:
+      return "\"" + val + "\"";
+    case sysprop::Enum:
+      return GetCppEnumName(prop) + "::" + ToUpper(val);
+    default:
+      return "";
   }
 }
 
@@ -471,19 +488,13 @@ std::string GenerateSource(const sysprop::Properties& props,
                      prop_name.c_str(), legacy_name.c_str());
       }
     } else {
-      std::string internal_type = prop_type;
-      if (!IsListProp(prop)) {
-        internal_type = "std::optional<" + prop_type + ">";
-      }
+      std::string internal_type = "std::optional<" + prop_type + ">";
       std::string legacy =
           legacy_name.empty() ? "nullptr" : "\"" + legacy_name + "\"";
-      writer.Write("return GetProp<%s>(\"%s\", %s, \"%s\")",
-                   internal_type.c_str(), prop_name.c_str(), legacy.c_str(),
-                   prop.default_value().c_str());
-      if (!IsListProp(prop)) {
-        writer.Write(".value()");
-      }
-      writer.Write(";\n");
+      writer.Write("auto val = GetProp<%s>(\"%s\", %s);\n",
+                   internal_type.c_str(), prop_name.c_str(), legacy.c_str());
+      writer.Write("return val.value_or(%s);\n",
+                   GetLiteralDefaultValue(prop).c_str());
     }
     writer.Dedent();
     writer.Write("}\n");

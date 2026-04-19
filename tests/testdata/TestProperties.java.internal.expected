@@ -388,26 +388,17 @@ public final class TestProperties {
 
     public static Boolean default_bool() {
         String value = SystemProperties.get("test.default_bool");
-        if ("".equals(value)) {
-            value = "true";
-        }
-        return Optional.ofNullable(tryParseBoolean(value)).orElse(null);
+        return Optional.ofNullable(tryParseBoolean(value)).orElse(true);
     }
 
     public static Integer default_int() {
         String value = SystemProperties.get("test.default_int");
-        if ("".equals(value)) {
-            value = "123";
-        }
-        return Optional.ofNullable(tryParseInteger(value)).orElse(null);
+        return Optional.ofNullable(tryParseInteger(value)).orElse(123);
     }
 
     public static String default_string() {
         String value = SystemProperties.get("test.default_string");
-        if ("".equals(value)) {
-            value = "default_str";
-        }
-        return Optional.ofNullable(tryParseString(value)).orElse(null);
+        return Optional.ofNullable(tryParseString(value)).orElse("default_str");
     }
 
     public static enum default_enum_values {
@@ -425,9 +416,6 @@ public final class TestProperties {
 
     public static default_enum_values default_enum() {
         String value = SystemProperties.get("test.default_enum");
-        if ("".equals(value)) {
-            value = "b";
-        }
-        return Optional.ofNullable(tryParseEnum(default_enum_values::valueOf, value)).orElse(null);
+        return Optional.ofNullable(tryParseEnum(default_enum_values::valueOf, value)).orElse(default_enum_values.B);
     }
 }

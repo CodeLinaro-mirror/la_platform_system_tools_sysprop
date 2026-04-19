@@ -187,6 +187,30 @@ std::string GetTypeFormatter(const sysprop::Property& prop) {
   }
 }
 
+std::string GetRustLiteralDefaultValue(const sysprop::Property& prop) {
+  const std::string& val = prop.default_value();
+  switch (prop.type()) {
+    case sysprop::Boolean:
+      return val;
+    case sysprop::Integer:
+      return val;
+    case sysprop::UInt:
+      return val + "u32";
+    case sysprop::Long:
+      return val + "i64";
+    case sysprop::ULong:
+      return val + "u64";
+    case sysprop::Double:
+      return val + "f64";
+    case sysprop::String:
+      return "String::from(\"" + val + "\")";
+    case sysprop::Enum:
+      return GetRustEnumType(prop) + "::" + SnakeCaseToCamelCase(val);
+    default:
+      return "None";
+  }
+}
+
 std::string GenerateRustSource(sysprop::Properties props, sysprop::Scope scope) {
   CodeWriter writer(kIndent);
   writer.Write("%s\n\n", kDocs);
@@ -299,10 +323,8 @@ std::string GenerateRustSource(sysprop::Properties props, sysprop::Scope scope) 
           "Ok(Some(val)) => "
           "%s(val.as_str()).map_err(SysPropError::ParseError),\n",
           parser.c_str());
-      writer.Write(
-          "Ok(None) => "
-          "%s(\"%s\").map_err(SysPropError::ParseError),\n",
-          parser.c_str(), prop.default_value().c_str());
+      writer.Write("Ok(None) => Ok(%s),\n",
+                   GetRustLiteralDefaultValue(prop).c_str());
     }
     writer.Dedent();
     writer.Write("};\n");

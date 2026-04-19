@@ -248,6 +248,28 @@ std::string GetJavaTypeName(const sysprop::Property& prop) {
   }
 }
 
+std::string GetJavaLiteralDefaultValue(const sysprop::Property& prop) {
+  const std::string& val = prop.default_value();
+  switch (prop.type()) {
+    case sysprop::Boolean:
+      return val;
+    case sysprop::Integer:
+    case sysprop::UInt:
+      return val;
+    case sysprop::Long:
+    case sysprop::ULong:
+      return val + "L";
+    case sysprop::Double:
+      return val;
+    case sysprop::String:
+      return "\"" + val + "\"";
+    case sysprop::Enum:
+      return GetJavaEnumTypeName(prop) + "." + ToUpper(val);
+    default:
+      return "null";
+  }
+}
+
 std::string GetParsingExpression(const sysprop::Property& prop) {
   switch (prop.type()) {
     case sysprop::Boolean:
@@ -443,18 +465,11 @@ std::string GenerateJavaClass(const sysprop::Properties& props,
       writer.Dedent();
       writer.Write("}\n");
     }
-    if (!prop.default_value().empty()) {
-      writer.Write("if (\"\".equals(value)) {\n");
-      writer.Indent();
-      writer.Write("value = \"%s\";\n", prop.default_value().c_str());
-      writer.Dedent();
-      writer.Write("}\n");
-    }
     if (IsListProp(prop) || prop.default_value().empty()) {
       writer.Write("return %s;\n", GetParsingExpression(prop).c_str());
     } else {
-      writer.Write("return %s.orElse(null);\n",
-                   GetParsingExpression(prop).c_str());
+      writer.Write("return %s.orElse(%s);\n", GetParsingExpression(prop).c_str(),
+                   GetJavaLiteralDefaultValue(prop).c_str());
     }
     writer.Dedent();
     writer.Write("}\n");

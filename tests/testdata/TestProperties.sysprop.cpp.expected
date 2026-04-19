@@ -241,7 +241,7 @@ template <typename T>
 }
 
 template <typename T>
-T GetProp(const char* key, const char* legacy = nullptr, const char* default_val = nullptr) {
+T GetProp(const char* key, const char* legacy = nullptr) {
     std::string value;
 #ifdef __BIONIC__
     auto pi = __system_property_find(key);
@@ -255,10 +255,7 @@ T GetProp(const char* key, const char* legacy = nullptr, const char* default_val
 #endif
     if (value.empty() && legacy) {
         ALOGV("prop %s doesn't exist; fallback to legacy prop %s", key, legacy);
-        return GetProp<T>(legacy, nullptr, default_val);
-    }
-    if (value.empty() && default_val) {
-        value = default_val;
+        return GetProp<T>(legacy, nullptr);
     }
     return TryParse<T>(value.c_str());
 }
@@ -440,19 +437,23 @@ bool deprecated_strlist(const std::vector<std::optional<std::string>>& value) {
 }
 
 bool default_bool() {
-    return GetProp<std::optional<bool>>("test.default_bool", nullptr, "true").value();
+    auto val = GetProp<std::optional<bool>>("test.default_bool", nullptr);
+    return val.value_or(true);
 }
 
 std::int32_t default_int() {
-    return GetProp<std::optional<std::int32_t>>("test.default_int", nullptr, "123").value();
+    auto val = GetProp<std::optional<std::int32_t>>("test.default_int", nullptr);
+    return val.value_or(123);
 }
 
 std::string default_string() {
-    return GetProp<std::optional<std::string>>("test.default_string", nullptr, "default_str").value();
+    auto val = GetProp<std::optional<std::string>>("test.default_string", nullptr);
+    return val.value_or("default_str");
 }
 
 default_enum_values default_enum() {
-    return GetProp<std::optional<default_enum_values>>("test.default_enum", nullptr, "b").value();
+    auto val = GetProp<std::optional<default_enum_values>>("test.default_enum", nullptr);
+    return val.value_or(default_enum_values::B);
 }
 
 }  // namespace android::sysprop::test::TestProperties
