@@ -497,7 +497,10 @@ pub const DEFAULT_BOOL_PROP: &str = "test.default_bool";
 pub fn default_bool() -> std::result::Result<bool, SysPropError> {
     let result = match system_properties::read(DEFAULT_BOOL_PROP) {
         Err(e) => Err(SysPropError::FetchError(e)),
-        Ok(Some(val)) => parsers_formatters::parse_bool(val.as_str()).map_err(SysPropError::ParseError),
+        Ok(Some(val)) => match parsers_formatters::parse_bool(val.as_str()) {
+            Ok(v) => Ok(v),
+            Err(_) => Ok(true),
+        },
         Ok(None) => Ok(true),
     };
     result
@@ -510,7 +513,10 @@ pub const DEFAULT_INT_PROP: &str = "test.default_int";
 pub fn default_int() -> std::result::Result<i32, SysPropError> {
     let result = match system_properties::read(DEFAULT_INT_PROP) {
         Err(e) => Err(SysPropError::FetchError(e)),
-        Ok(Some(val)) => parsers_formatters::parse(val.as_str()).map_err(SysPropError::ParseError),
+        Ok(Some(val)) => match parsers_formatters::parse(val.as_str()) {
+            Ok(v) => Ok(v),
+            Err(_) => Ok(123),
+        },
         Ok(None) => Ok(123),
     };
     result
@@ -523,7 +529,10 @@ pub const DEFAULT_STRING_PROP: &str = "test.default_string";
 pub fn default_string() -> std::result::Result<String, SysPropError> {
     let result = match system_properties::read(DEFAULT_STRING_PROP) {
         Err(e) => Err(SysPropError::FetchError(e)),
-        Ok(Some(val)) => parsers_formatters::parse(val.as_str()).map_err(SysPropError::ParseError),
+        Ok(Some(val)) => match parsers_formatters::parse(val.as_str()) {
+            Ok(v) => Ok(v),
+            Err(_) => Ok(String::from(r#"default_str"#)),
+        },
         Ok(None) => Ok(String::from(r#"default_str"#)),
     };
     result
@@ -567,7 +576,10 @@ impl fmt::Display for DefaultEnumValues {
 pub fn default_enum() -> std::result::Result<DefaultEnumValues, SysPropError> {
     let result = match system_properties::read(DEFAULT_ENUM_PROP) {
         Err(e) => Err(SysPropError::FetchError(e)),
-        Ok(Some(val)) => parsers_formatters::parse(val.as_str()).map_err(SysPropError::ParseError),
+        Ok(Some(val)) => match parsers_formatters::parse(val.as_str()) {
+            Ok(v) => Ok(v),
+            Err(_) => Ok(DefaultEnumValues::B),
+        },
         Ok(None) => Ok(DefaultEnumValues::B),
     };
     result
@@ -580,7 +592,10 @@ pub const WEIRD_STRING_PROP: &str = "test.weird_string";
 pub fn weird_string() -> std::result::Result<String, SysPropError> {
     let result = match system_properties::read(WEIRD_STRING_PROP) {
         Err(e) => Err(SysPropError::FetchError(e)),
-        Ok(Some(val)) => parsers_formatters::parse(val.as_str()).map_err(SysPropError::ParseError),
+        Ok(Some(val)) => match parsers_formatters::parse(val.as_str()) {
+            Ok(v) => Ok(v),
+            Err(_) => Ok(String::from(r#"weird_\'_"_char"#)),
+        },
         Ok(None) => Ok(String::from(r#"weird_\'_"_char"#)),
     };
     result

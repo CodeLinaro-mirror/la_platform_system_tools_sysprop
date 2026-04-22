@@ -319,10 +319,14 @@ std::string GenerateRustSource(sysprop::Properties props, sysprop::Scope scope) 
           parser.c_str());
       writer.Write("Ok(None) => Ok(None),\n");
     } else {
-      writer.Write(
-          "Ok(Some(val)) => "
-          "%s(val.as_str()).map_err(SysPropError::ParseError),\n",
-          parser.c_str());
+      writer.Write("Ok(Some(val)) => match %s(val.as_str()) {\n",
+                   parser.c_str());
+      writer.Indent();
+      writer.Write("Ok(v) => Ok(v),\n");
+      writer.Write("Err(_) => Ok(%s),\n",
+                   GetRustLiteralDefaultValue(prop).c_str());
+      writer.Dedent();
+      writer.Write("},\n");
       writer.Write("Ok(None) => Ok(%s),\n",
                    GetRustLiteralDefaultValue(prop).c_str());
     }
