@@ -308,32 +308,33 @@ std::string GenerateRustSource(sysprop::Properties props, sysprop::Scope scope) 
     }
     writer.Indent();
     // Try original property.
-    writer.Write("let result = match system_properties::read(%s) {\n",
-                 prop_const.c_str());
-    writer.Indent();
-    writer.Write("Err(e) => Err(SysPropError::FetchError(e)),\n");
-    if (prop.default_value().empty()) {
+    if (!prop.default_value().empty()) {
+      writer.Write("let val_opt = system_properties::read(%s)\n",
+                   prop_const.c_str());
+      writer.Indent();
+      writer.Write(".map_err(SysPropError::FetchError)?;\n");
+      writer.Dedent();
+      writer.Write("Ok(val_opt\n");
+      writer.Indent();
+      writer.Write(".and_then(|val| %s(val.as_str()).ok())\n", parser.c_str());
+      writer.Write(".unwrap_or(%s))\n",
+                   GetRustLiteralDefaultValue(prop).c_str());
+      writer.Dedent();
+    } else {
+      writer.Write("let result = match system_properties::read(%s) {\n",
+                   prop_const.c_str());
+      writer.Indent();
+      writer.Write("Err(e) => Err(SysPropError::FetchError(e)),\n");
       writer.Write(
           "Ok(Some(val)) => "
           "%s(val.as_str()).map_err(SysPropError::ParseError).map(Some),\n",
           parser.c_str());
       writer.Write("Ok(None) => Ok(None),\n");
-    } else {
-      writer.Write("Ok(Some(val)) => match %s(val.as_str()) {\n",
-                   parser.c_str());
-      writer.Indent();
-      writer.Write("Ok(v) => Ok(v),\n");
-      writer.Write("Err(_) => Ok(%s),\n",
-                   GetRustLiteralDefaultValue(prop).c_str());
       writer.Dedent();
-      writer.Write("},\n");
-      writer.Write("Ok(None) => Ok(%s),\n",
-                   GetRustLiteralDefaultValue(prop).c_str());
+      writer.Write("};\n");
     }
-    writer.Dedent();
-    writer.Write("};\n");
     // Try legacy property
-    if (!prop.legacy_prop_name().empty()) {
+    if (!prop.legacy_prop_name().empty() && prop.default_value().empty()) {
       writer.Write(
           "if result.is_ok() && result.as_ref().unwrap().is_some() { return "
           "result; }\n");
@@ -364,7 +365,7 @@ std::string GenerateRustSource(sysprop::Properties props, sysprop::Scope scope) 
       }
       writer.Dedent();
       writer.Write("}\n");
-    } else {
+    } else if (prop.default_value().empty()) {
       writer.Write("result\n");
     }
     writer.Dedent();

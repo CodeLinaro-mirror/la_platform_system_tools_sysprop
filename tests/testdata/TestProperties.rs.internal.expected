@@ -495,15 +495,11 @@ pub const DEFAULT_BOOL_PROP: &str = "test.default_bool";
 
 /// Returns the value of the property 'test.default_bool' if set.
 pub fn default_bool() -> std::result::Result<bool, SysPropError> {
-    let result = match system_properties::read(DEFAULT_BOOL_PROP) {
-        Err(e) => Err(SysPropError::FetchError(e)),
-        Ok(Some(val)) => match parsers_formatters::parse_bool(val.as_str()) {
-            Ok(v) => Ok(v),
-            Err(_) => Ok(true),
-        },
-        Ok(None) => Ok(true),
-    };
-    result
+    let val_opt = system_properties::read(DEFAULT_BOOL_PROP)
+        .map_err(SysPropError::FetchError)?;
+    Ok(val_opt
+        .and_then(|val| parsers_formatters::parse_bool(val.as_str()).ok())
+        .unwrap_or(true))
 }
 
 /// The property name of the "default_int" API.
@@ -511,15 +507,11 @@ pub const DEFAULT_INT_PROP: &str = "test.default_int";
 
 /// Returns the value of the property 'test.default_int' if set.
 pub fn default_int() -> std::result::Result<i32, SysPropError> {
-    let result = match system_properties::read(DEFAULT_INT_PROP) {
-        Err(e) => Err(SysPropError::FetchError(e)),
-        Ok(Some(val)) => match parsers_formatters::parse(val.as_str()) {
-            Ok(v) => Ok(v),
-            Err(_) => Ok(123),
-        },
-        Ok(None) => Ok(123),
-    };
-    result
+    let val_opt = system_properties::read(DEFAULT_INT_PROP)
+        .map_err(SysPropError::FetchError)?;
+    Ok(val_opt
+        .and_then(|val| parsers_formatters::parse(val.as_str()).ok())
+        .unwrap_or(123))
 }
 
 /// The property name of the "default_string" API.
@@ -527,15 +519,11 @@ pub const DEFAULT_STRING_PROP: &str = "test.default_string";
 
 /// Returns the value of the property 'test.default_string' if set.
 pub fn default_string() -> std::result::Result<String, SysPropError> {
-    let result = match system_properties::read(DEFAULT_STRING_PROP) {
-        Err(e) => Err(SysPropError::FetchError(e)),
-        Ok(Some(val)) => match parsers_formatters::parse(val.as_str()) {
-            Ok(v) => Ok(v),
-            Err(_) => Ok(String::from(r#"default_str"#)),
-        },
-        Ok(None) => Ok(String::from(r#"default_str"#)),
-    };
-    result
+    let val_opt = system_properties::read(DEFAULT_STRING_PROP)
+        .map_err(SysPropError::FetchError)?;
+    Ok(val_opt
+        .and_then(|val| parsers_formatters::parse(val.as_str()).ok())
+        .unwrap_or(String::from(r#"default_str"#)))
 }
 
 /// The property name of the "default_enum" API.
@@ -574,15 +562,11 @@ impl fmt::Display for DefaultEnumValues {
 
 /// Returns the value of the property 'test.default_enum' if set.
 pub fn default_enum() -> std::result::Result<DefaultEnumValues, SysPropError> {
-    let result = match system_properties::read(DEFAULT_ENUM_PROP) {
-        Err(e) => Err(SysPropError::FetchError(e)),
-        Ok(Some(val)) => match parsers_formatters::parse(val.as_str()) {
-            Ok(v) => Ok(v),
-            Err(_) => Ok(DefaultEnumValues::B),
-        },
-        Ok(None) => Ok(DefaultEnumValues::B),
-    };
-    result
+    let val_opt = system_properties::read(DEFAULT_ENUM_PROP)
+        .map_err(SysPropError::FetchError)?;
+    Ok(val_opt
+        .and_then(|val| parsers_formatters::parse(val.as_str()).ok())
+        .unwrap_or(DefaultEnumValues::B))
 }
 
 /// The property name of the "weird_string" API.
@@ -590,14 +574,10 @@ pub const WEIRD_STRING_PROP: &str = "test.weird_string";
 
 /// Returns the value of the property 'test.weird_string' if set.
 pub fn weird_string() -> std::result::Result<String, SysPropError> {
-    let result = match system_properties::read(WEIRD_STRING_PROP) {
-        Err(e) => Err(SysPropError::FetchError(e)),
-        Ok(Some(val)) => match parsers_formatters::parse(val.as_str()) {
-            Ok(v) => Ok(v),
-            Err(_) => Ok(String::from(r#"weird_\'_"_char"#)),
-        },
-        Ok(None) => Ok(String::from(r#"weird_\'_"_char"#)),
-    };
-    result
+    let val_opt = system_properties::read(WEIRD_STRING_PROP)
+        .map_err(SysPropError::FetchError)?;
+    Ok(val_opt
+        .and_then(|val| parsers_formatters::parse(val.as_str()).ok())
+        .unwrap_or(String::from(r#"weird_\'_"_char"#)))
 }
 
