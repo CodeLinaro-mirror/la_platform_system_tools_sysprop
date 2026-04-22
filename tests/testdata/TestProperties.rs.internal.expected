@@ -524,7 +524,7 @@ pub fn default_string() -> std::result::Result<String, SysPropError> {
     let result = match system_properties::read(DEFAULT_STRING_PROP) {
         Err(e) => Err(SysPropError::FetchError(e)),
         Ok(Some(val)) => parsers_formatters::parse(val.as_str()).map_err(SysPropError::ParseError),
-        Ok(None) => Ok(String::from("default_str")),
+        Ok(None) => Ok(String::from(r#"default_str"#)),
     };
     result
 }
@@ -569,6 +569,19 @@ pub fn default_enum() -> std::result::Result<DefaultEnumValues, SysPropError> {
         Err(e) => Err(SysPropError::FetchError(e)),
         Ok(Some(val)) => parsers_formatters::parse(val.as_str()).map_err(SysPropError::ParseError),
         Ok(None) => Ok(DefaultEnumValues::B),
+    };
+    result
+}
+
+/// The property name of the "weird_string" API.
+pub const WEIRD_STRING_PROP: &str = "test.weird_string";
+
+/// Returns the value of the property 'test.weird_string' if set.
+pub fn weird_string() -> std::result::Result<String, SysPropError> {
+    let result = match system_properties::read(WEIRD_STRING_PROP) {
+        Err(e) => Err(SysPropError::FetchError(e)),
+        Ok(Some(val)) => parsers_formatters::parse(val.as_str()).map_err(SysPropError::ParseError),
+        Ok(None) => Ok(String::from(r#"weird_\'_"_char"#)),
     };
     result
 }

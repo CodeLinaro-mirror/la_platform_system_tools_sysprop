@@ -398,7 +398,9 @@ public final class TestProperties {
 
     public static String default_string() {
         String value = SystemProperties.get("test.default_string");
-        return Optional.ofNullable(tryParseString(value)).orElse("default_str");
+        return Optional.ofNullable(tryParseString(value)).orElse("""
+        default_str \
+        """);
     }
 
     public static enum default_enum_values {
@@ -417,5 +419,12 @@ public final class TestProperties {
     public static default_enum_values default_enum() {
         String value = SystemProperties.get("test.default_enum");
         return Optional.ofNullable(tryParseEnum(default_enum_values::valueOf, value)).orElse(default_enum_values.B);
+    }
+
+    public static String weird_string() {
+        String value = SystemProperties.get("test.weird_string");
+        return Optional.ofNullable(tryParseString(value)).orElse("""
+        weird_\\'_"_char \
+        """);
     }
 }

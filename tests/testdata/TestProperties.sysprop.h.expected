@@ -100,4 +100,6 @@ enum class default_enum_values {
 
 default_enum_values default_enum();
 
+std::string weird_string();
+
 }  // namespace android::sysprop::test::TestProperties

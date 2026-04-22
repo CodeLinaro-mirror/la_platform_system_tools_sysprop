@@ -234,3 +234,12 @@ prop {
     prop_name: "test.default_enum"
     default_value: "b"
 }
+
+prop {
+    api_name: "weird_string"
+    type: String
+    scope: Internal
+    access: Readonly
+    prop_name: "test.weird_string"
+    default_value: "weird_\\'_\"_char"
+}

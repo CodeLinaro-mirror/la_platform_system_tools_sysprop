@@ -323,7 +323,7 @@ std::string GetLiteralDefaultValue(const sysprop::Property& prop) {
     case sysprop::Double:
       return val;
     case sysprop::String:
-      return "\"" + val + "\"";
+      return "R\"raw(" + val + ")raw\"";
     case sysprop::Enum:
       return GetCppEnumName(prop) + "::" + ToUpper(val);
     default:

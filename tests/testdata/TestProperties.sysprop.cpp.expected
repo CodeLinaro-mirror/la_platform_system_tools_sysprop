@@ -448,12 +448,17 @@ std::int32_t default_int() {
 
 std::string default_string() {
     auto val = GetProp<std::optional<std::string>>("test.default_string", nullptr);
-    return val.value_or("default_str");
+    return val.value_or(R"raw(default_str)raw");
 }
 
 default_enum_values default_enum() {
     auto val = GetProp<std::optional<default_enum_values>>("test.default_enum", nullptr);
     return val.value_or(default_enum_values::B);
+}
+
+std::string weird_string() {
+    auto val = GetProp<std::optional<std::string>>("test.weird_string", nullptr);
+    return val.value_or(R"raw(weird_\'_"_char)raw");
 }
 
 }  // namespace android::sysprop::test::TestProperties

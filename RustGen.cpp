@@ -203,7 +203,7 @@ std::string GetRustLiteralDefaultValue(const sysprop::Property& prop) {
     case sysprop::Double:
       return val + "f64";
     case sysprop::String:
-      return "String::from(\"" + val + "\")";
+      return "String::from(r#\"" + val + "\"#)";
     case sysprop::Enum:
       return GetRustEnumType(prop) + "::" + SnakeCaseToCamelCase(val);
     default:

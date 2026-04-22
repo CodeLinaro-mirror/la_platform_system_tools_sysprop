@@ -262,7 +262,8 @@ std::string GetJavaLiteralDefaultValue(const sysprop::Property& prop) {
     case sysprop::Double:
       return val;
     case sysprop::String:
-      return "\"" + val + "\"";
+      return "\"\"\"\n" + std::regex_replace(val, std::regex("\\\\"), "\\\\") +
+             " \\\n\"\"\"";
     case sysprop::Enum:
       return GetJavaEnumTypeName(prop) + "." + ToUpper(val);
     default:
