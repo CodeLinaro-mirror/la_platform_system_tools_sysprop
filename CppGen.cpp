@@ -313,6 +313,41 @@ std::string GetCppPropTypeName(const sysprop::Property& prop) {
 
 std::string GetLiteralDefaultValue(const sysprop::Property& prop) {
   const std::string& val = prop.default_value();
+  if (IsListProp(prop)) {
+    if (val.empty()) return GetCppPropTypeName(prop) + "{}";
+    // val is in format "val1,val2,..."
+    std::vector<std::string> elements = android::base::Split(val, ",");
+    std::string ret = GetCppPropTypeName(prop) + "{";
+    bool first = true;
+    for (const std::string& element : elements) {
+      if (!first)
+        ret += ", ";
+      else
+        first = false;
+      switch (prop.type()) {
+        case sysprop::BooleanList:
+          ret += element;
+          break;
+        case sysprop::IntegerList:
+        case sysprop::LongList:
+        case sysprop::UIntList:
+        case sysprop::ULongList:
+        case sysprop::DoubleList:
+          ret += element;
+          break;
+        case sysprop::StringList:
+          ret += "R\"raw(" + element + ")raw\"";
+          break;
+        case sysprop::EnumList:
+          ret += GetCppEnumName(prop) + "::" + ToUpper(element);
+          break;
+        default:
+          break;
+      }
+    }
+    ret += "}";
+    return ret;
+  }
   switch (prop.type()) {
     case sysprop::Boolean:
       return val;
@@ -487,6 +522,13 @@ std::string GenerateSource(const sysprop::Properties& props,
         writer.Write("return GetProp<%s>(\"%s\", \"%s\");\n", prop_type.c_str(),
                      prop_name.c_str(), legacy_name.c_str());
       }
+    } else if (IsListProp(prop)) {
+      std::string legacy =
+          legacy_name.empty() ? "nullptr" : "\"" + legacy_name + "\"";
+      writer.Write("auto val = GetProp<%s>(\"%s\", %s);\n", prop_type.c_str(),
+                   prop_name.c_str(), legacy.c_str());
+      writer.Write("return val.empty() ? %s : val;\n",
+                   GetLiteralDefaultValue(prop).c_str());
     } else {
       std::string internal_type = "std::optional<" + prop_type + ">";
       std::string legacy =

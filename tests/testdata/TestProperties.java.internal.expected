@@ -427,4 +427,43 @@ public final class TestProperties {
         weird_\\'_"_char \
         """);
     }
+
+    public static List<Boolean> default_bool_list() {
+        String value = SystemProperties.get("test.default_bool_list");
+        return "".equals(value) ? List.of(true, false) : tryParseList(v -> tryParseBoolean(v), value);
+    }
+
+    public static List<Integer> default_int_list() {
+        String value = SystemProperties.get("test.default_int_list");
+        return "".equals(value) ? List.of(1, 2, 3) : tryParseList(v -> tryParseInteger(v), value);
+    }
+
+    public static List<String> default_string_list() {
+        String value = SystemProperties.get("test.default_string_list");
+        return "".equals(value) ? List.of("""
+        a \
+        """, """
+        b \
+        """, """
+        c \
+        """) : tryParseList(v -> tryParseString(v), value);
+    }
+
+    public static enum default_enum_list_values {
+        A("a"),
+        B("b"),
+        C("c");
+        private final String propValue;
+        private default_enum_list_values(String propValue) {
+            this.propValue = propValue;
+        }
+        public String getPropValue() {
+            return propValue;
+        }
+    }
+
+    public static List<default_enum_list_values> default_enum_list() {
+        String value = SystemProperties.get("test.default_enum_list");
+        return "".equals(value) ? List.of(default_enum_list_values.A, default_enum_list_values.C) : tryParseEnumList(default_enum_list_values::valueOf, value);
+    }
 }

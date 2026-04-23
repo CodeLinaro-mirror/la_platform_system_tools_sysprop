@@ -243,3 +243,40 @@ prop {
     prop_name: "test.weird_string"
     default_value: "weird_\\'_\"_char"
 }
+
+prop {
+    api_name: "default_bool_list"
+    type: BooleanList
+    scope: Internal
+    access: Readonly
+    prop_name: "test.default_bool_list"
+    default_value: "true,false"
+}
+
+prop {
+    api_name: "default_int_list"
+    type: IntegerList
+    scope: Internal
+    access: Readonly
+    prop_name: "test.default_int_list"
+    default_value: "1,2,3"
+}
+
+prop {
+    api_name: "default_string_list"
+    type: StringList
+    scope: Internal
+    access: Readonly
+    prop_name: "test.default_string_list"
+    default_value: "a,b,c"
+}
+
+prop {
+    api_name: "default_enum_list"
+    type: EnumList
+    enum_values: "a|b|c"
+    scope: Internal
+    access: Readonly
+    prop_name: "test.default_enum_list"
+    default_value: "a,c"
+}

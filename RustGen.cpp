@@ -19,6 +19,7 @@
 #include "RustGen.h"
 
 #include <android-base/file.h>
+#include <android-base/strings.h>
 
 #include <regex>
 #include <string>
@@ -189,6 +190,49 @@ std::string GetTypeFormatter(const sysprop::Property& prop) {
 
 std::string GetRustLiteralDefaultValue(const sysprop::Property& prop) {
   const std::string& val = prop.default_value();
+  if (IsListProp(prop)) {
+    if (val.empty()) return "vec![]";
+    // val is in format "val1,val2,..."
+    std::vector<std::string> elements = android::base::Split(val, ",");
+    std::string ret = "vec![";
+    bool first = true;
+    for (const std::string& element : elements) {
+      if (!first)
+        ret += ", ";
+      else
+        first = false;
+      switch (prop.type()) {
+        case sysprop::BooleanList:
+          ret += element;
+          break;
+        case sysprop::IntegerList:
+          ret += element;
+          break;
+        case sysprop::UIntList:
+          ret += element + "u32";
+          break;
+        case sysprop::LongList:
+          ret += element + "i64";
+          break;
+        case sysprop::ULongList:
+          ret += element + "u64";
+          break;
+        case sysprop::DoubleList:
+          ret += element + "f64";
+          break;
+        case sysprop::StringList:
+          ret += "String::from(r#\"" + element + "\"#)";
+          break;
+        case sysprop::EnumList:
+          ret += GetRustEnumType(prop) + "::" + SnakeCaseToCamelCase(element);
+          break;
+        default:
+          break;
+      }
+    }
+    ret += "]";
+    return ret;
+  }
   switch (prop.type()) {
     case sysprop::Boolean:
       return val;
@@ -314,12 +358,29 @@ std::string GenerateRustSource(sysprop::Properties props, sysprop::Scope scope) 
       writer.Indent();
       writer.Write(".map_err(SysPropError::FetchError)?;\n");
       writer.Dedent();
-      writer.Write("Ok(val_opt\n");
-      writer.Indent();
-      writer.Write(".and_then(|val| %s(val.as_str()).ok())\n", parser.c_str());
-      writer.Write(".unwrap_or(%s))\n",
-                   GetRustLiteralDefaultValue(prop).c_str());
-      writer.Dedent();
+      if (IsListProp(prop)) {
+        writer.Write("let val = val_opt\n");
+        writer.Indent();
+        writer.Write(".and_then(|val| %s(val.as_str()).ok())\n", parser.c_str());
+        writer.Write(".unwrap_or(vec![]);\n");
+        writer.Dedent();
+        writer.Write("Ok(if val.is_empty() {\n");
+        writer.Indent();
+        writer.Write("%s\n", GetRustLiteralDefaultValue(prop).c_str());
+        writer.Dedent();
+        writer.Write("} else {\n");
+        writer.Indent();
+        writer.Write("val\n");
+        writer.Dedent();
+        writer.Write("})\n");
+      } else {
+        writer.Write("Ok(val_opt\n");
+        writer.Indent();
+        writer.Write(".and_then(|val| %s(val.as_str()).ok())\n", parser.c_str());
+        writer.Write(".unwrap_or(%s))\n",
+                     GetRustLiteralDefaultValue(prop).c_str());
+        writer.Dedent();
+      }
     } else {
       writer.Write("let result = match system_properties::read(%s) {\n",
                    prop_const.c_str());

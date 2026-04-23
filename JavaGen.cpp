@@ -250,6 +250,47 @@ std::string GetJavaTypeName(const sysprop::Property& prop) {
 
 std::string GetJavaLiteralDefaultValue(const sysprop::Property& prop) {
   const std::string& val = prop.default_value();
+  if (IsListProp(prop)) {
+    if (val.empty()) return "new ArrayList<>()";
+    // val is in format "val1,val2,..."
+    std::vector<std::string> elements = android::base::Split(val, ",");
+    std::string ret = "List.of(";
+    bool first = true;
+    for (const std::string& element : elements) {
+      if (!first)
+        ret += ", ";
+      else
+        first = false;
+      switch (prop.type()) {
+        case sysprop::BooleanList:
+          ret += element;
+          break;
+        case sysprop::IntegerList:
+        case sysprop::UIntList:
+          ret += element;
+          break;
+        case sysprop::LongList:
+        case sysprop::ULongList:
+          ret += element + "L";
+          break;
+        case sysprop::DoubleList:
+          ret += element;
+          break;
+        case sysprop::StringList:
+          ret += "\"\"\"\n" +
+                 std::regex_replace(element, std::regex("\\\\"), "\\\\") +
+                 " \\\n\"\"\"";
+          break;
+        case sysprop::EnumList:
+          ret += GetJavaEnumTypeName(prop) + "." + ToUpper(element);
+          break;
+        default:
+          break;
+      }
+    }
+    ret += ")";
+    return ret;
+  }
   switch (prop.type()) {
     case sysprop::Boolean:
       return val;
@@ -466,7 +507,15 @@ std::string GenerateJavaClass(const sysprop::Properties& props,
       writer.Dedent();
       writer.Write("}\n");
     }
-    if (IsListProp(prop) || prop.default_value().empty()) {
+    if (IsListProp(prop)) {
+      if (prop.default_value().empty()) {
+        writer.Write("return %s;\n", GetParsingExpression(prop).c_str());
+      } else {
+        writer.Write("return \"\".equals(value) ? %s : %s;\n",
+                     GetJavaLiteralDefaultValue(prop).c_str(),
+                     GetParsingExpression(prop).c_str());
+      }
+    } else if (prop.default_value().empty()) {
       writer.Write("return %s;\n", GetParsingExpression(prop).c_str());
     } else {
       writer.Write("return %s.orElse(%s);\n", GetParsingExpression(prop).c_str(),

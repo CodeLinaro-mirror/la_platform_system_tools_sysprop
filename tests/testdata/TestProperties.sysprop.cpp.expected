@@ -102,6 +102,22 @@ std::optional<default_enum_values> DoParse(const char* str) {
     return std::nullopt;
 }
 
+constexpr const std::pair<const char*, default_enum_list_values> default_enum_list_list[] = {
+    {"a", default_enum_list_values::A},
+    {"b", default_enum_list_values::B},
+    {"c", default_enum_list_values::C},
+};
+
+template <>
+std::optional<default_enum_list_values> DoParse(const char* str) {
+    for (auto [name, val] : default_enum_list_list) {
+        if (strcmp(str, name) == 0) {
+            return val;
+        }
+    }
+    return std::nullopt;
+}
+
 template <typename T> constexpr bool is_vector = false;
 
 template <typename T> constexpr bool is_vector<std::vector<T>> = true;
@@ -459,6 +475,26 @@ default_enum_values default_enum() {
 std::string weird_string() {
     auto val = GetProp<std::optional<std::string>>("test.weird_string", nullptr);
     return val.value_or(R"raw(weird_\'_"_char)raw");
+}
+
+std::vector<std::optional<bool>> default_bool_list() {
+    auto val = GetProp<std::vector<std::optional<bool>>>("test.default_bool_list", nullptr);
+    return val.empty() ? std::vector<std::optional<bool>>{true, false} : val;
+}
+
+std::vector<std::optional<std::int32_t>> default_int_list() {
+    auto val = GetProp<std::vector<std::optional<std::int32_t>>>("test.default_int_list", nullptr);
+    return val.empty() ? std::vector<std::optional<std::int32_t>>{1, 2, 3} : val;
+}
+
+std::vector<std::optional<std::string>> default_string_list() {
+    auto val = GetProp<std::vector<std::optional<std::string>>>("test.default_string_list", nullptr);
+    return val.empty() ? std::vector<std::optional<std::string>>{R"raw(a)raw", R"raw(b)raw", R"raw(c)raw"} : val;
+}
+
+std::vector<std::optional<default_enum_list_values>> default_enum_list() {
+    auto val = GetProp<std::vector<std::optional<default_enum_list_values>>>("test.default_enum_list", nullptr);
+    return val.empty() ? std::vector<std::optional<default_enum_list_values>>{default_enum_list_values::A, default_enum_list_values::C} : val;
 }
 
 }  // namespace android::sysprop::test::TestProperties

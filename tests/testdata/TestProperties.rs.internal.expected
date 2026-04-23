@@ -581,3 +581,102 @@ pub fn weird_string() -> std::result::Result<String, SysPropError> {
         .unwrap_or(String::from(r#"weird_\'_"_char"#)))
 }
 
+/// The property name of the "default_bool_list" API.
+pub const DEFAULT_BOOL_LIST_PROP: &str = "test.default_bool_list";
+
+/// Returns the value of the property 'test.default_bool_list' if set.
+pub fn default_bool_list() -> std::result::Result<Vec<bool>, SysPropError> {
+    let val_opt = system_properties::read(DEFAULT_BOOL_LIST_PROP)
+        .map_err(SysPropError::FetchError)?;
+    let val = val_opt
+        .and_then(|val| parsers_formatters::parse_bool_list(val.as_str()).ok())
+        .unwrap_or(vec![]);
+    Ok(if val.is_empty() {
+        vec![true, false]
+    } else {
+        val
+    })
+}
+
+/// The property name of the "default_int_list" API.
+pub const DEFAULT_INT_LIST_PROP: &str = "test.default_int_list";
+
+/// Returns the value of the property 'test.default_int_list' if set.
+pub fn default_int_list() -> std::result::Result<Vec<i32>, SysPropError> {
+    let val_opt = system_properties::read(DEFAULT_INT_LIST_PROP)
+        .map_err(SysPropError::FetchError)?;
+    let val = val_opt
+        .and_then(|val| parsers_formatters::parse_list(val.as_str()).ok())
+        .unwrap_or(vec![]);
+    Ok(if val.is_empty() {
+        vec![1, 2, 3]
+    } else {
+        val
+    })
+}
+
+/// The property name of the "default_string_list" API.
+pub const DEFAULT_STRING_LIST_PROP: &str = "test.default_string_list";
+
+/// Returns the value of the property 'test.default_string_list' if set.
+pub fn default_string_list() -> std::result::Result<Vec<String>, SysPropError> {
+    let val_opt = system_properties::read(DEFAULT_STRING_LIST_PROP)
+        .map_err(SysPropError::FetchError)?;
+    let val = val_opt
+        .and_then(|val| parsers_formatters::parse_list(val.as_str()).ok())
+        .unwrap_or(vec![]);
+    Ok(if val.is_empty() {
+        vec![String::from(r#"a"#), String::from(r#"b"#), String::from(r#"c"#)]
+    } else {
+        val
+    })
+}
+
+/// The property name of the "default_enum_list" API.
+pub const DEFAULT_ENUM_LIST_PROP: &str = "test.default_enum_list";
+
+#[allow(missing_docs)]
+#[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Hash, Ord)]
+pub enum DefaultEnumListValues {
+    A,
+    B,
+    C,
+}
+
+impl std::str::FromStr for DefaultEnumListValues {
+    type Err = String;
+
+    fn from_str(s: &str) -> std::result::Result<Self, Self::Err> {
+        match s {
+            "a" => Ok(DefaultEnumListValues::A),
+            "b" => Ok(DefaultEnumListValues::B),
+            "c" => Ok(DefaultEnumListValues::C),
+            _ => Err(format!("'{}' cannot be parsed for DefaultEnumListValues", s)),
+        }
+    }
+}
+
+impl fmt::Display for DefaultEnumListValues {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            DefaultEnumListValues::A => write!(f, "a"),
+            DefaultEnumListValues::B => write!(f, "b"),
+            DefaultEnumListValues::C => write!(f, "c"),
+        }
+    }
+}
+
+/// Returns the value of the property 'test.default_enum_list' if set.
+pub fn default_enum_list() -> std::result::Result<Vec<DefaultEnumListValues>, SysPropError> {
+    let val_opt = system_properties::read(DEFAULT_ENUM_LIST_PROP)
+        .map_err(SysPropError::FetchError)?;
+    let val = val_opt
+        .and_then(|val| parsers_formatters::parse_list(val.as_str()).ok())
+        .unwrap_or(vec![]);
+    Ok(if val.is_empty() {
+        vec![DefaultEnumListValues::A, DefaultEnumListValues::C]
+    } else {
+        val
+    })
+}
+

@@ -102,4 +102,18 @@ default_enum_values default_enum();
 
 std::string weird_string();
 
+std::vector<std::optional<bool>> default_bool_list();
+
+std::vector<std::optional<std::int32_t>> default_int_list();
+
+std::vector<std::optional<std::string>> default_string_list();
+
+enum class default_enum_list_values {
+    A,
+    B,
+    C,
+};
+
+std::vector<std::optional<default_enum_list_values>> default_enum_list();
+
 }  // namespace android::sysprop::test::TestProperties
