@@ -178,7 +178,7 @@ template <typename T> inline T TryParse(const char* str) {
 [[maybe_unused]] std::string FormatValue(const std::optional<double>& value) {
     if (!value) return "";
     char buf[1024];
-    std::sprintf(buf, "%.*g", std::numeric_limits<double>::max_digits10, *value);
+    std::snprintf(buf, sizeof(buf), "%.*g", std::numeric_limits<double>::max_digits10, *value);
     return buf;
 }
 
@@ -226,7 +226,7 @@ T GetProp(const char* key, const char* legacy = nullptr) {
 #endif
     if (value.empty() && legacy) {
         ALOGV("prop %s doesn't exist; fallback to legacy prop %s", key, legacy);
-        return GetProp<T>(legacy);
+        return GetProp<T>(legacy, nullptr);
     }
     return TryParse<T>(value.c_str());
 }
@@ -250,6 +250,29 @@ std::string GetCppEnumName(const sysprop::Property& prop) {
 }
 
 std::string GetCppPropTypeName(const sysprop::Property& prop) {
+  if (!prop.default_value().empty()) {
+    switch (prop.type()) {
+      case sysprop::Boolean:
+        return "bool";
+      case sysprop::Integer:
+        return "std::int32_t";
+      case sysprop::Long:
+        return "std::int64_t";
+      case sysprop::Double:
+        return "double";
+      case sysprop::String:
+        return "std::string";
+      case sysprop::Enum:
+        return GetCppEnumName(prop);
+      case sysprop::UInt:
+        return "std::uint32_t";
+      case sysprop::ULong:
+        return "std::uint64_t";
+      default:
+        break;
+    }
+  }
+
   switch (prop.type()) {
     case sysprop::Boolean:
       return "std::optional<bool>";
@@ -285,6 +308,61 @@ std::string GetCppPropTypeName(const sysprop::Property& prop) {
       return "std::vector<std::optional<std::uint64_t>>";
     default:
       __builtin_unreachable();
+  }
+}
+
+std::string GetLiteralDefaultValue(const sysprop::Property& prop) {
+  const std::string& val = prop.default_value();
+  if (IsListProp(prop)) {
+    if (val.empty()) return GetCppPropTypeName(prop) + "{}";
+    // val is in format "val1,val2,..."
+    std::vector<std::string> elements = android::base::Split(val, ",");
+    std::string ret = GetCppPropTypeName(prop) + "{";
+    bool first = true;
+    for (const std::string& element : elements) {
+      if (!first)
+        ret += ", ";
+      else
+        first = false;
+      switch (prop.type()) {
+        case sysprop::BooleanList:
+          ret += element;
+          break;
+        case sysprop::IntegerList:
+        case sysprop::LongList:
+        case sysprop::UIntList:
+        case sysprop::ULongList:
+        case sysprop::DoubleList:
+          ret += element;
+          break;
+        case sysprop::StringList:
+          ret += "R\"raw(" + element + ")raw\"";
+          break;
+        case sysprop::EnumList:
+          ret += GetCppEnumName(prop) + "::" + ToUpper(element);
+          break;
+        default:
+          break;
+      }
+    }
+    ret += "}";
+    return ret;
+  }
+  switch (prop.type()) {
+    case sysprop::Boolean:
+      return val;
+    case sysprop::Integer:
+    case sysprop::Long:
+    case sysprop::UInt:
+    case sysprop::ULong:
+    case sysprop::Double:
+      return val;
+    case sysprop::String:
+      return "R\"raw(" + val + ")raw\"";
+    case sysprop::Enum:
+      return GetCppEnumName(prop) + "::" + ToUpper(val);
+    default:
+      return "";
   }
 }
 
@@ -436,12 +514,29 @@ std::string GenerateSource(const sysprop::Properties& props,
 
     writer.Write("%s %s() {\n", prop_type.c_str(), prop_id.c_str());
     writer.Indent();
-    if (legacy_name.empty()) {
-      writer.Write("return GetProp<%s>(\"%s\");\n", prop_type.c_str(),
-                   prop_name.c_str());
+    if (prop.default_value().empty()) {
+      if (legacy_name.empty()) {
+        writer.Write("return GetProp<%s>(\"%s\");\n", prop_type.c_str(),
+                     prop_name.c_str());
+      } else {
+        writer.Write("return GetProp<%s>(\"%s\", \"%s\");\n", prop_type.c_str(),
+                     prop_name.c_str(), legacy_name.c_str());
+      }
+    } else if (IsListProp(prop)) {
+      std::string legacy =
+          legacy_name.empty() ? "nullptr" : "\"" + legacy_name + "\"";
+      writer.Write("auto val = GetProp<%s>(\"%s\", %s);\n", prop_type.c_str(),
+                   prop_name.c_str(), legacy.c_str());
+      writer.Write("return val.empty() ? %s : val;\n",
+                   GetLiteralDefaultValue(prop).c_str());
     } else {
-      writer.Write("return GetProp<%s>(\"%s\", \"%s\");\n", prop_type.c_str(),
-                   prop_name.c_str(), legacy_name.c_str());
+      std::string internal_type = "std::optional<" + prop_type + ">";
+      std::string legacy =
+          legacy_name.empty() ? "nullptr" : "\"" + legacy_name + "\"";
+      writer.Write("auto val = GetProp<%s>(\"%s\", %s);\n",
+                   internal_type.c_str(), prop_name.c_str(), legacy.c_str());
+      writer.Write("return val.value_or(%s);\n",
+                   GetLiteralDefaultValue(prop).c_str());
     }
     writer.Dedent();
     writer.Write("}\n");
@@ -455,7 +550,11 @@ std::string GenerateSource(const sysprop::Properties& props,
 
       // Specialized formatters here
       if (prop.type() == sysprop::String) {
-        format_expr = "value ? value->c_str() : \"\"";
+        if (!prop.default_value().empty()) {
+          format_expr = "value.c_str()";
+        } else {
+          format_expr = "value ? value->c_str() : \"\"";
+        }
       } else if (prop.integer_as_bool()) {
         if (prop.type() == sysprop::Boolean) {
           // optional<bool> -> optional<int>
@@ -489,7 +588,7 @@ Result<void> GenerateCppFiles(const std::string& input_file_path,
                               const std::string& include_name) {
   sysprop::Properties props;
 
-  if (auto res = ParseProps(input_file_path); res.ok()) {
+  if (auto res = ParseProps(input_file_path); res.has_value()) {
     props = std::move(*res);
   } else {
     return res.error();

@@ -188,6 +188,20 @@ prop {
 }
 )";
 
+constexpr const char* kInvalidDefaultValue =
+    R"(
+owner: Platform
+module: "android.os.Sysprop"
+prop {
+    prop_name: "prop"
+    type: Integer
+    scope: Public
+    access: Readonly
+    api_name: "prop"
+    default_value: "invalid_int"
+}
+)";
+
 constexpr const char* kTestCasesAndExpectedErrors[][2] = {
     {kDuplicatedField, "Duplicated API name \"dup\""},
     {kEmptyProp, "There is no defined property"},
@@ -208,6 +222,8 @@ constexpr const char* kTestCasesAndExpectedErrors[][2] = {
     {kTypeMismatch, "Type error on prop \"prop\": it's Enum but was Double"},
     {kLegacyNotReadonly,
      "Prop \"prop\" which has legacy_prop_name must be Readonly"},
+    {kInvalidDefaultValue,
+     "Invalid integer value \"invalid_int\" for property \"prop\""},
 };
 
 }  // namespace

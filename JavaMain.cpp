@@ -92,14 +92,14 @@ Result<void> ParseArgs(int argc, char* argv[], Arguments* args) {
 int main(int argc, char* argv[]) {
   Arguments args;
   std::string err;
-  if (auto res = ParseArgs(argc, argv, &args); !res.ok()) {
+  if (auto res = ParseArgs(argc, argv, &args); !res.has_value()) {
     LOG(ERROR) << res.error();
     PrintUsage(argv[0]);
   }
 
   if (auto res = GenerateJavaLibrary(args.input_file_path, args.scope,
                                      args.java_output_dir);
-      !res.ok()) {
+      !res.has_value()) {
     LOG(FATAL) << "Error during generating java sysprop from "
                << args.input_file_path << ": " << res.error();
   }

@@ -163,3 +163,120 @@ prop {
     access: ReadWrite
     prop_name: "test.enum_list"
 }
+
+prop {
+    api_name: "public_int"
+    type: Integer
+    scope: Public
+    access: ReadWrite
+    prop_name: "test.public_int"
+}
+
+prop {
+    api_name: "readonly_string"
+    type: String
+    scope: Public
+    access: Readonly
+    prop_name: "test.readonly_string"
+    legacy_prop_name: "legacy.test.string"
+}
+
+prop {
+    api_name: "writeonce_bool"
+    type: Boolean
+    scope: Public
+    access: Writeonce
+    prop_name: "ro.test.writeonce_bool"
+}
+
+prop {
+    api_name: "deprecated_strlist"
+    type: StringList
+    scope: Public
+    access: ReadWrite
+    prop_name: "test.deprecated_strlist"
+    deprecated: true
+}
+
+prop {
+    api_name: "default_bool"
+    type: Boolean
+    scope: Internal
+    access: Readonly
+    prop_name: "test.default_bool"
+    default_value: "true"
+}
+
+prop {
+    api_name: "default_int"
+    type: Integer
+    scope: Internal
+    access: Readonly
+    prop_name: "test.default_int"
+    default_value: "123"
+}
+
+prop {
+    api_name: "default_string"
+    type: String
+    scope: Internal
+    access: Readonly
+    prop_name: "test.default_string"
+    default_value: "default_str"
+}
+
+prop {
+    api_name: "default_enum"
+    type: Enum
+    enum_values: "a|b|c"
+    scope: Internal
+    access: Readonly
+    prop_name: "test.default_enum"
+    default_value: "b"
+}
+
+prop {
+    api_name: "weird_string"
+    type: String
+    scope: Internal
+    access: Readonly
+    prop_name: "test.weird_string"
+    default_value: "weird_\\'_\"_char"
+}
+
+prop {
+    api_name: "default_bool_list"
+    type: BooleanList
+    scope: Internal
+    access: Readonly
+    prop_name: "test.default_bool_list"
+    default_value: "true,false"
+}
+
+prop {
+    api_name: "default_int_list"
+    type: IntegerList
+    scope: Internal
+    access: Readonly
+    prop_name: "test.default_int_list"
+    default_value: "1,2,3"
+}
+
+prop {
+    api_name: "default_string_list"
+    type: StringList
+    scope: Internal
+    access: Readonly
+    prop_name: "test.default_string_list"
+    default_value: "a,b,c"
+}
+
+prop {
+    api_name: "default_enum_list"
+    type: EnumList
+    enum_values: "a|b|c"
+    scope: Internal
+    access: Readonly
+    prop_name: "test.default_enum_list"
+    default_value: "a,c"
+}

@@ -100,7 +100,7 @@ Result<Arguments> ParseArgs(int argc, char* argv[]) {
 
 int main(int argc, char* argv[]) {
   Arguments args;
-  if (auto res = ParseArgs(argc, argv); res.ok()) {
+  if (auto res = ParseArgs(argc, argv); res.has_value()) {
     args = std::move(*res);
   } else {
     LOG(ERROR) << argv[0] << ": " << res.error();
@@ -110,7 +110,7 @@ int main(int argc, char* argv[]) {
   if (auto res = GenerateCppFiles(args.input_file_path, args.header_dir,
                                   args.public_header_dir, args.source_dir,
                                   args.include_name);
-      !res.ok()) {
+      !res.has_value()) {
     LOG(FATAL) << "Error during generating cpp sysprop from "
                << args.input_file_path << ": " << res.error();
   }

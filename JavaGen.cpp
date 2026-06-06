@@ -111,9 +111,9 @@ private static String tryParseString(String str) {
     return "".equals(str) ? null : str;
 }
 
-private static <T extends Enum<T>> T tryParseEnum(Class<T> enumType, String str) {
+private static <T extends Enum<T>> T tryParseEnum(Function<String, T> enumParser, String str) {
     try {
-        return Enum.valueOf(enumType, str.toUpperCase(Locale.US));
+        return enumParser.apply(str.toUpperCase(Locale.US));
     } catch (IllegalArgumentException e) {
         return null;
     }
@@ -140,13 +140,13 @@ private static <T> List<T> tryParseList(Function<String, T> elementParser, Strin
     return ret;
 }
 
-private static <T extends Enum<T>> List<T> tryParseEnumList(Class<T> enumType, String str) {
+private static <T extends Enum<T>> List<T> tryParseEnumList(Function<String, T> enumParser, String str) {
     if ("".equals(str)) return new ArrayList<>();
 
     List<T> ret = new ArrayList<>();
 
     for (String element : str.split(",")) {
-        ret.add(tryParseEnum(enumType, element));
+        ret.add(tryParseEnum(enumParser, element));
     }
 
     return ret;
@@ -248,6 +248,70 @@ std::string GetJavaTypeName(const sysprop::Property& prop) {
   }
 }
 
+std::string GetJavaLiteralDefaultValue(const sysprop::Property& prop) {
+  const std::string& val = prop.default_value();
+  if (IsListProp(prop)) {
+    if (val.empty()) return "new ArrayList<>()";
+    // val is in format "val1,val2,..."
+    std::vector<std::string> elements = android::base::Split(val, ",");
+    std::string ret = "List.of(";
+    bool first = true;
+    for (const std::string& element : elements) {
+      if (!first)
+        ret += ", ";
+      else
+        first = false;
+      switch (prop.type()) {
+        case sysprop::BooleanList:
+          ret += element;
+          break;
+        case sysprop::IntegerList:
+        case sysprop::UIntList:
+          ret += element;
+          break;
+        case sysprop::LongList:
+        case sysprop::ULongList:
+          ret += element + "L";
+          break;
+        case sysprop::DoubleList:
+          ret += element;
+          break;
+        case sysprop::StringList:
+          ret += "\"\"\"\n" +
+                 std::regex_replace(element, std::regex("\\\\"), "\\\\") +
+                 " \\\n\"\"\"";
+          break;
+        case sysprop::EnumList:
+          ret += GetJavaEnumTypeName(prop) + "." + ToUpper(element);
+          break;
+        default:
+          break;
+      }
+    }
+    ret += ")";
+    return ret;
+  }
+  switch (prop.type()) {
+    case sysprop::Boolean:
+      return val;
+    case sysprop::Integer:
+    case sysprop::UInt:
+      return val;
+    case sysprop::Long:
+    case sysprop::ULong:
+      return val + "L";
+    case sysprop::Double:
+      return val;
+    case sysprop::String:
+      return "\"\"\"\n" + std::regex_replace(val, std::regex("\\\\"), "\\\\") +
+             " \\\n\"\"\"";
+    case sysprop::Enum:
+      return GetJavaEnumTypeName(prop) + "." + ToUpper(val);
+    default:
+      return "null";
+  }
+}
+
 std::string GetParsingExpression(const sysprop::Property& prop) {
   switch (prop.type()) {
     case sysprop::Boolean:
@@ -266,10 +330,10 @@ std::string GetParsingExpression(const sysprop::Property& prop) {
       return "Optional.ofNullable(tryParseString(value))";
     case sysprop::Enum:
       return "Optional.ofNullable(tryParseEnum(" + GetJavaEnumTypeName(prop) +
-             ".class, value))";
+             "::valueOf, value))";
     case sysprop::EnumList:
       return "tryParseEnumList(" + GetJavaEnumTypeName(prop) +
-             ".class, "
+             "::valueOf, "
              "value)";
     default:
       break;
@@ -417,8 +481,13 @@ std::string GenerateJavaClass(const sysprop::Properties& props,
       writer.Write("public static %s %s() {\n", prop_type.c_str(),
                    prop_id.c_str());
     } else {
-      writer.Write("public static Optional<%s> %s() {\n", prop_type.c_str(),
-                   prop_id.c_str());
+      if (prop.default_value().empty()) {
+        writer.Write("public static Optional<%s> %s() {\n", prop_type.c_str(),
+                     prop_id.c_str());
+      } else {
+        writer.Write("public static %s %s() {\n", prop_type.c_str(),
+                     prop_id.c_str());
+      }
     }
     writer.Indent();
     writer.Write("String value = SystemProperties.get(\"%s\");\n",
@@ -438,7 +507,20 @@ std::string GenerateJavaClass(const sysprop::Properties& props,
       writer.Dedent();
       writer.Write("}\n");
     }
-    writer.Write("return %s;\n", GetParsingExpression(prop).c_str());
+    if (IsListProp(prop)) {
+      if (prop.default_value().empty()) {
+        writer.Write("return %s;\n", GetParsingExpression(prop).c_str());
+      } else {
+        writer.Write("return \"\".equals(value) ? %s : %s;\n",
+                     GetJavaLiteralDefaultValue(prop).c_str(),
+                     GetParsingExpression(prop).c_str());
+      }
+    } else if (prop.default_value().empty()) {
+      writer.Write("return %s;\n", GetParsingExpression(prop).c_str());
+    } else {
+      writer.Write("return %s.orElse(%s);\n", GetParsingExpression(prop).c_str(),
+                   GetJavaLiteralDefaultValue(prop).c_str());
+    }
     writer.Dedent();
     writer.Write("}\n");
 
@@ -471,7 +553,7 @@ Result<void> GenerateJavaLibrary(const std::string& input_file_path,
                                  const std::string& java_output_dir) {
   sysprop::Properties props;
 
-  if (auto res = ParseProps(input_file_path); res.ok()) {
+  if (auto res = ParseProps(input_file_path); res.has_value()) {
     props = std::move(*res);
   } else {
     return res.error();
