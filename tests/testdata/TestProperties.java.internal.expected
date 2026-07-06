@@ -386,19 +386,22 @@ public final class TestProperties {
 
     public static Boolean default_bool() {
         String value = SystemProperties.get("test.default_bool");
-        return Optional.ofNullable(tryParseBoolean(value)).orElse(true);
+        Boolean parsed = tryParseBoolean(value);
+        return parsed != null ? parsed : true;
     }
 
     public static Integer default_int() {
         String value = SystemProperties.get("test.default_int");
-        return Optional.ofNullable(tryParseInteger(value)).orElse(123);
+        Integer parsed = tryParseInteger(value);
+        return parsed != null ? parsed : 123;
     }
 
     public static String default_string() {
         String value = SystemProperties.get("test.default_string");
-        return Optional.ofNullable(tryParseString(value)).orElse("""
+        String parsed = tryParseString(value);
+        return parsed != null ? parsed : """
         default_str \
-        """);
+        """;
     }
 
     public static enum default_enum_values {
@@ -416,14 +419,16 @@ public final class TestProperties {
 
     public static default_enum_values default_enum() {
         String value = SystemProperties.get("test.default_enum");
-        return Optional.ofNullable(tryParseEnum(default_enum_values::valueOf, value)).orElse(default_enum_values.B);
+        default_enum_values parsed = tryParseEnum(default_enum_values::valueOf, value);
+        return parsed != null ? parsed : default_enum_values.B;
     }
 
     public static String weird_string() {
         String value = SystemProperties.get("test.weird_string");
-        return Optional.ofNullable(tryParseString(value)).orElse("""
+        String parsed = tryParseString(value);
+        return parsed != null ? parsed : """
         weird_\\'_"_char \
-        """);
+        """;
     }
 
     public static List<Boolean> default_bool_list() {

@@ -310,31 +310,38 @@ std::string GetJavaLiteralDefaultValue(const sysprop::Property& prop) {
   }
 }
 
-std::string GetParsingExpression(const sysprop::Property& prop) {
+std::string GetRawParsingExpression(const sysprop::Property& prop) {
   switch (prop.type()) {
     case sysprop::Boolean:
-      return "Optional.ofNullable(tryParseBoolean(value))";
+      return "tryParseBoolean(value)";
     case sysprop::Integer:
-      return "Optional.ofNullable(tryParseInteger(value))";
+      return "tryParseInteger(value)";
     case sysprop::UInt:
-      return "Optional.ofNullable(tryParseUInt(value))";
+      return "tryParseUInt(value)";
     case sysprop::Long:
-      return "Optional.ofNullable(tryParseLong(value))";
+      return "tryParseLong(value)";
     case sysprop::ULong:
-      return "Optional.ofNullable(tryParseULong(value))";
+      return "tryParseULong(value)";
     case sysprop::Double:
-      return "Optional.ofNullable(tryParseDouble(value))";
+      return "tryParseDouble(value)";
     case sysprop::String:
-      return "Optional.ofNullable(tryParseString(value))";
+      return "tryParseString(value)";
     case sysprop::Enum:
-      return "Optional.ofNullable(tryParseEnum(" + GetJavaEnumTypeName(prop) +
-             "::valueOf, value))";
-    case sysprop::EnumList:
-      return "tryParseEnumList(" + GetJavaEnumTypeName(prop) +
-             "::valueOf, "
-             "value)";
+      return "tryParseEnum(" + GetJavaEnumTypeName(prop) + "::valueOf, value)";
     default:
-      break;
+      __builtin_unreachable();
+  }
+}
+
+std::string GetParsingExpression(const sysprop::Property& prop) {
+  if (!IsListProp(prop)) {
+    return "Optional.ofNullable(" + GetRawParsingExpression(prop) + ")";
+  }
+
+  if (prop.type() == sysprop::EnumList) {
+    return "tryParseEnumList(" + GetJavaEnumTypeName(prop) +
+           "::valueOf, "
+           "value)";
   }
 
   // The remaining cases are lists for types other than Enum which share the
@@ -516,7 +523,9 @@ std::string GenerateJavaClass(const sysprop::Properties& props,
     } else if (prop.default_value().empty()) {
       writer.Write("return %s;\n", GetParsingExpression(prop).c_str());
     } else {
-      writer.Write("return %s.orElse(%s);\n", GetParsingExpression(prop).c_str(),
+      writer.Write("%s parsed = %s;\n", prop_type.c_str(),
+                   GetRawParsingExpression(prop).c_str());
+      writer.Write("return parsed != null ? parsed : %s;\n",
                    GetJavaLiteralDefaultValue(prop).c_str());
     }
     writer.Dedent();
