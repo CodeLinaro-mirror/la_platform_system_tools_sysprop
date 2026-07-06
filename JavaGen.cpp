@@ -55,16 +55,9 @@ import java.util.stream.Collectors;
 constexpr const char* kJavaParsersAndFormatters =
     R"s(private static Boolean tryParseBoolean(String str) {
     if (str == null) return null;
-    switch (str.toLowerCase(Locale.US)) {
-        case "1":
-        case "true":
-            return Boolean.TRUE;
-        case "0":
-        case "false":
-            return Boolean.FALSE;
-        default:
-            return null;
-    }
+    if ("1".equals(str) || "true".equalsIgnoreCase(str)) return Boolean.TRUE;
+    if ("0".equals(str) || "false".equalsIgnoreCase(str)) return Boolean.FALSE;
+    return null;
 }
 
 private static Integer tryParseInteger(String str) {
