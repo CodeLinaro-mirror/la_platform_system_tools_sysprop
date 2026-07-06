@@ -115,17 +115,27 @@ private static <T> List<T> tryParseList(Function<String, T> elementParser, Strin
 
     List<T> ret = new ArrayList<>();
 
-    int p = 0;
-    for (;;) {
-        StringBuilder sb = new StringBuilder();
-        while (p < str.length() && str.charAt(p) != ',') {
-            if (str.charAt(p) == '\\') ++p;
-            if (p == str.length()) break;
-            sb.append(str.charAt(p++));
+    if (str.indexOf('\\') == -1) {
+        int p = 0;
+        int next;
+        while ((next = str.indexOf(',', p)) != -1) {
+            ret.add(elementParser.apply(str.substring(p, next)));
+            p = next + 1;
         }
-        ret.add(elementParser.apply(sb.toString()));
-        if (p == str.length()) break;
-        ++p;
+        ret.add(elementParser.apply(str.substring(p)));
+    } else {
+        int p = 0;
+        for (;;) {
+            StringBuilder sb = new StringBuilder();
+            while (p < str.length() && str.charAt(p) != ',') {
+                if (str.charAt(p) == '\\') ++p;
+                if (p == str.length()) break;
+                sb.append(str.charAt(p++));
+            }
+            ret.add(elementParser.apply(sb.toString()));
+            if (p == str.length()) break;
+            ++p;
+        }
     }
 
     return ret;
@@ -188,6 +198,7 @@ private static <T extends Enum<T>> String formatEnumList(List<T> list, Function<
 }
 )s";
 
+// Helper regexes for package name conversions.
 const std::regex kRegexDot{"\\."};
 const std::regex kRegexUnderscore{"_"};
 
