@@ -61,6 +61,7 @@ constexpr const char* kJavaParsersAndFormatters =
 }
 
 private static Integer tryParseInteger(String str) {
+    if (str == null || str.isEmpty()) return null;
     try {
         return Integer.valueOf(str);
     } catch (NumberFormatException e) {
@@ -69,6 +70,7 @@ private static Integer tryParseInteger(String str) {
 }
 
 private static Integer tryParseUInt(String str) {
+    if (str == null || str.isEmpty()) return null;
     try {
         return Integer.parseUnsignedInt(str);
     } catch (NumberFormatException e) {
@@ -77,6 +79,7 @@ private static Integer tryParseUInt(String str) {
 }
 
 private static Long tryParseLong(String str) {
+    if (str == null || str.isEmpty()) return null;
     try {
         return Long.valueOf(str);
     } catch (NumberFormatException e) {
@@ -85,6 +88,7 @@ private static Long tryParseLong(String str) {
 }
 
 private static Long tryParseULong(String str) {
+    if (str == null || str.isEmpty()) return null;
     try {
         return Long.parseUnsignedLong(str);
     } catch (NumberFormatException e) {
@@ -93,6 +97,7 @@ private static Long tryParseULong(String str) {
 }
 
 private static Double tryParseDouble(String str) {
+    if (str == null || str.isEmpty()) return null;
     try {
         return Double.valueOf(str);
     } catch (NumberFormatException e) {
