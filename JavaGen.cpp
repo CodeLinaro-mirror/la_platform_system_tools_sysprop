@@ -109,13 +109,6 @@ private static String tryParseString(String str) {
     return "".equals(str) ? null : str;
 }
 
-private static <T extends Enum<T>> T tryParseEnum(Function<String, T> enumParser, String str) {
-    try {
-        return enumParser.apply(str.toUpperCase(Locale.US));
-    } catch (IllegalArgumentException e) {
-        return null;
-    }
-}
 
 private static <T> List<T> tryParseList(Function<String, T> elementParser, String str) {
     if ("".equals(str)) return new ArrayList<>();
@@ -144,7 +137,7 @@ private static <T extends Enum<T>> List<T> tryParseEnumList(Function<String, T> 
     List<T> ret = new ArrayList<>();
 
     for (String element : str.split(",")) {
-        ret.add(tryParseEnum(enumParser, element));
+        ret.add(enumParser.apply(element));
     }
 
     return ret;
@@ -327,7 +320,7 @@ std::string GetRawParsingExpression(const sysprop::Property& prop) {
     case sysprop::String:
       return "tryParseString(value)";
     case sysprop::Enum:
-      return "tryParseEnum(" + GetJavaEnumTypeName(prop) + "::valueOf, value)";
+      return GetJavaEnumTypeName(prop) + ".fromPropValue(value)";
     default:
       __builtin_unreachable();
   }
@@ -340,7 +333,7 @@ std::string GetParsingExpression(const sysprop::Property& prop) {
 
   if (prop.type() == sysprop::EnumList) {
     return "tryParseEnumList(" + GetJavaEnumTypeName(prop) +
-           "::valueOf, "
+           "::fromPropValue, "
            "value)";
   }
 
@@ -472,6 +465,21 @@ std::string GenerateJavaClass(const sysprop::Properties& props,
           "public String getPropValue() {\n");
       writer.Indent();
       writer.Write("return propValue;\n");
+      writer.Dedent();
+      writer.Write("}\n");
+      std::string enum_type = GetJavaEnumTypeName(prop);
+      writer.Write(
+          "private static final %s[] VALUES = values();\n"
+          "public static %s fromPropValue(String str) {\n",
+          enum_type.c_str(), enum_type.c_str());
+      writer.Indent();
+      writer.Write("if (str == null) return null;\n");
+      writer.Write("for (%s v : VALUES) {\n", enum_type.c_str());
+      writer.Indent();
+      writer.Write("if (v.propValue.equalsIgnoreCase(str)) return v;\n");
+      writer.Dedent();
+      writer.Write("}\n");
+      writer.Write("return null;\n");
       writer.Dedent();
       writer.Write("}\n");
       writer.Dedent();

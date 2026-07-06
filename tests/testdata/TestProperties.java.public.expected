@@ -73,13 +73,6 @@ public final class TestProperties {
         return "".equals(str) ? null : str;
     }
 
-    private static <T extends Enum<T>> T tryParseEnum(Function<String, T> enumParser, String str) {
-        try {
-            return enumParser.apply(str.toUpperCase(Locale.US));
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
-    }
 
     private static <T> List<T> tryParseList(Function<String, T> elementParser, String str) {
         if ("".equals(str)) return new ArrayList<>();
@@ -108,7 +101,7 @@ public final class TestProperties {
         List<T> ret = new ArrayList<>();
 
         for (String element : str.split(",")) {
-            ret.add(tryParseEnum(enumParser, element));
+            ret.add(enumParser.apply(element));
         }
 
         return ret;

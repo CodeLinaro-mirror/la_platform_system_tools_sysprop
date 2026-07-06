@@ -73,13 +73,6 @@ public final class TestProperties {
         return "".equals(str) ? null : str;
     }
 
-    private static <T extends Enum<T>> T tryParseEnum(Function<String, T> enumParser, String str) {
-        try {
-            return enumParser.apply(str.toUpperCase(Locale.US));
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
-    }
 
     private static <T> List<T> tryParseList(Function<String, T> elementParser, String str) {
         if ("".equals(str)) return new ArrayList<>();
@@ -108,7 +101,7 @@ public final class TestProperties {
         List<T> ret = new ArrayList<>();
 
         for (String element : str.split(",")) {
-            ret.add(tryParseEnum(enumParser, element));
+            ret.add(enumParser.apply(element));
         }
 
         return ret;
@@ -241,11 +234,19 @@ public final class TestProperties {
         public String getPropValue() {
             return propValue;
         }
+        private static final test_enum_values[] VALUES = values();
+        public static test_enum_values fromPropValue(String str) {
+            if (str == null) return null;
+            for (test_enum_values v : VALUES) {
+                if (v.propValue.equalsIgnoreCase(str)) return v;
+            }
+            return null;
+        }
     }
 
     public static Optional<test_enum_values> test_enum() {
         String value = SystemProperties.get("test.enum");
-        return Optional.ofNullable(tryParseEnum(test_enum_values::valueOf, value));
+        return Optional.ofNullable(test_enum_values.fromPropValue(value));
     }
 
     public static void test_enum(test_enum_values value) {
@@ -335,11 +336,19 @@ public final class TestProperties {
         public String getPropValue() {
             return propValue;
         }
+        private static final test_enum_list_values[] VALUES = values();
+        public static test_enum_list_values fromPropValue(String str) {
+            if (str == null) return null;
+            for (test_enum_list_values v : VALUES) {
+                if (v.propValue.equalsIgnoreCase(str)) return v;
+            }
+            return null;
+        }
     }
 
     public static List<test_enum_list_values> test_enum_list() {
         String value = SystemProperties.get("test.enum_list");
-        return tryParseEnumList(test_enum_list_values::valueOf, value);
+        return tryParseEnumList(test_enum_list_values::fromPropValue, value);
     }
 
     public static void test_enum_list(List<test_enum_list_values> value) {
@@ -415,11 +424,19 @@ public final class TestProperties {
         public String getPropValue() {
             return propValue;
         }
+        private static final default_enum_values[] VALUES = values();
+        public static default_enum_values fromPropValue(String str) {
+            if (str == null) return null;
+            for (default_enum_values v : VALUES) {
+                if (v.propValue.equalsIgnoreCase(str)) return v;
+            }
+            return null;
+        }
     }
 
     public static default_enum_values default_enum() {
         String value = SystemProperties.get("test.default_enum");
-        default_enum_values parsed = tryParseEnum(default_enum_values::valueOf, value);
+        default_enum_values parsed = default_enum_values.fromPropValue(value);
         return parsed != null ? parsed : default_enum_values.B;
     }
 
@@ -463,10 +480,18 @@ public final class TestProperties {
         public String getPropValue() {
             return propValue;
         }
+        private static final default_enum_list_values[] VALUES = values();
+        public static default_enum_list_values fromPropValue(String str) {
+            if (str == null) return null;
+            for (default_enum_list_values v : VALUES) {
+                if (v.propValue.equalsIgnoreCase(str)) return v;
+            }
+            return null;
+        }
     }
 
     public static List<default_enum_list_values> default_enum_list() {
         String value = SystemProperties.get("test.default_enum_list");
-        return "".equals(value) ? List.of(default_enum_list_values.A, default_enum_list_values.C) : tryParseEnumList(default_enum_list_values::valueOf, value);
+        return "".equals(value) ? List.of(default_enum_list_values.A, default_enum_list_values.C) : tryParseEnumList(default_enum_list_values::fromPropValue, value);
     }
 }
