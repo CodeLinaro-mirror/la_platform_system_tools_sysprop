@@ -19,19 +19,13 @@ public final class TestProperties {
 
     private static Boolean tryParseBoolean(String str) {
         if (str == null) return null;
-        switch (str.toLowerCase(Locale.US)) {
-            case "1":
-            case "true":
-                return Boolean.TRUE;
-            case "0":
-            case "false":
-                return Boolean.FALSE;
-            default:
-                return null;
-        }
+        if ("1".equals(str) || "true".equalsIgnoreCase(str)) return Boolean.TRUE;
+        if ("0".equals(str) || "false".equalsIgnoreCase(str)) return Boolean.FALSE;
+        return null;
     }
 
     private static Integer tryParseInteger(String str) {
+        if (str == null || str.isEmpty()) return null;
         try {
             return Integer.valueOf(str);
         } catch (NumberFormatException e) {
@@ -40,6 +34,7 @@ public final class TestProperties {
     }
 
     private static Integer tryParseUInt(String str) {
+        if (str == null || str.isEmpty()) return null;
         try {
             return Integer.parseUnsignedInt(str);
         } catch (NumberFormatException e) {
@@ -48,6 +43,7 @@ public final class TestProperties {
     }
 
     private static Long tryParseLong(String str) {
+        if (str == null || str.isEmpty()) return null;
         try {
             return Long.valueOf(str);
         } catch (NumberFormatException e) {
@@ -56,6 +52,7 @@ public final class TestProperties {
     }
 
     private static Long tryParseULong(String str) {
+        if (str == null || str.isEmpty()) return null;
         try {
             return Long.parseUnsignedLong(str);
         } catch (NumberFormatException e) {
@@ -64,6 +61,7 @@ public final class TestProperties {
     }
 
     private static Double tryParseDouble(String str) {
+        if (str == null || str.isEmpty()) return null;
         try {
             return Double.valueOf(str);
         } catch (NumberFormatException e) {
@@ -75,30 +73,33 @@ public final class TestProperties {
         return "".equals(str) ? null : str;
     }
 
-    private static <T extends Enum<T>> T tryParseEnum(Function<String, T> enumParser, String str) {
-        try {
-            return enumParser.apply(str.toUpperCase(Locale.US));
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
-    }
 
     private static <T> List<T> tryParseList(Function<String, T> elementParser, String str) {
         if ("".equals(str)) return new ArrayList<>();
 
         List<T> ret = new ArrayList<>();
 
-        int p = 0;
-        for (;;) {
-            StringBuilder sb = new StringBuilder();
-            while (p < str.length() && str.charAt(p) != ',') {
-                if (str.charAt(p) == '\\') ++p;
-                if (p == str.length()) break;
-                sb.append(str.charAt(p++));
+        if (str.indexOf('\\') == -1) {
+            int p = 0;
+            int next;
+            while ((next = str.indexOf(',', p)) != -1) {
+                ret.add(elementParser.apply(str.substring(p, next)));
+                p = next + 1;
             }
-            ret.add(elementParser.apply(sb.toString()));
-            if (p == str.length()) break;
-            ++p;
+            ret.add(elementParser.apply(str.substring(p)));
+        } else {
+            int p = 0;
+            for (;;) {
+                StringBuilder sb = new StringBuilder();
+                while (p < str.length() && str.charAt(p) != ',') {
+                    if (str.charAt(p) == '\\') ++p;
+                    if (p == str.length()) break;
+                    sb.append(str.charAt(p++));
+                }
+                ret.add(elementParser.apply(sb.toString()));
+                if (p == str.length()) break;
+                ++p;
+            }
         }
 
         return ret;
@@ -110,7 +111,7 @@ public final class TestProperties {
         List<T> ret = new ArrayList<>();
 
         for (String element : str.split(",")) {
-            ret.add(tryParseEnum(enumParser, element));
+            ret.add(enumParser.apply(element));
         }
 
         return ret;
@@ -243,11 +244,19 @@ public final class TestProperties {
         public String getPropValue() {
             return propValue;
         }
+        private static final test_enum_values[] VALUES = values();
+        public static test_enum_values fromPropValue(String str) {
+            if (str == null) return null;
+            for (test_enum_values v : VALUES) {
+                if (v.propValue.equalsIgnoreCase(str)) return v;
+            }
+            return null;
+        }
     }
 
     public static Optional<test_enum_values> test_enum() {
         String value = SystemProperties.get("test.enum");
-        return Optional.ofNullable(tryParseEnum(test_enum_values::valueOf, value));
+        return Optional.ofNullable(test_enum_values.fromPropValue(value));
     }
 
     public static void test_enum(test_enum_values value) {
@@ -337,11 +346,19 @@ public final class TestProperties {
         public String getPropValue() {
             return propValue;
         }
+        private static final test_enum_list_values[] VALUES = values();
+        public static test_enum_list_values fromPropValue(String str) {
+            if (str == null) return null;
+            for (test_enum_list_values v : VALUES) {
+                if (v.propValue.equalsIgnoreCase(str)) return v;
+            }
+            return null;
+        }
     }
 
     public static List<test_enum_list_values> test_enum_list() {
         String value = SystemProperties.get("test.enum_list");
-        return tryParseEnumList(test_enum_list_values::valueOf, value);
+        return tryParseEnumList(test_enum_list_values::fromPropValue, value);
     }
 
     public static void test_enum_list(List<test_enum_list_values> value) {
@@ -388,19 +405,22 @@ public final class TestProperties {
 
     public static Boolean default_bool() {
         String value = SystemProperties.get("test.default_bool");
-        return Optional.ofNullable(tryParseBoolean(value)).orElse(true);
+        Boolean parsed = tryParseBoolean(value);
+        return parsed != null ? parsed : true;
     }
 
     public static Integer default_int() {
         String value = SystemProperties.get("test.default_int");
-        return Optional.ofNullable(tryParseInteger(value)).orElse(123);
+        Integer parsed = tryParseInteger(value);
+        return parsed != null ? parsed : 123;
     }
 
     public static String default_string() {
         String value = SystemProperties.get("test.default_string");
-        return Optional.ofNullable(tryParseString(value)).orElse("""
+        String parsed = tryParseString(value);
+        return parsed != null ? parsed : """
         default_str \
-        """);
+        """;
     }
 
     public static enum default_enum_values {
@@ -414,18 +434,28 @@ public final class TestProperties {
         public String getPropValue() {
             return propValue;
         }
+        private static final default_enum_values[] VALUES = values();
+        public static default_enum_values fromPropValue(String str) {
+            if (str == null) return null;
+            for (default_enum_values v : VALUES) {
+                if (v.propValue.equalsIgnoreCase(str)) return v;
+            }
+            return null;
+        }
     }
 
     public static default_enum_values default_enum() {
         String value = SystemProperties.get("test.default_enum");
-        return Optional.ofNullable(tryParseEnum(default_enum_values::valueOf, value)).orElse(default_enum_values.B);
+        default_enum_values parsed = default_enum_values.fromPropValue(value);
+        return parsed != null ? parsed : default_enum_values.B;
     }
 
     public static String weird_string() {
         String value = SystemProperties.get("test.weird_string");
-        return Optional.ofNullable(tryParseString(value)).orElse("""
+        String parsed = tryParseString(value);
+        return parsed != null ? parsed : """
         weird_\\'_"_char \
-        """);
+        """;
     }
 
     public static List<Boolean> default_bool_list() {
@@ -460,10 +490,18 @@ public final class TestProperties {
         public String getPropValue() {
             return propValue;
         }
+        private static final default_enum_list_values[] VALUES = values();
+        public static default_enum_list_values fromPropValue(String str) {
+            if (str == null) return null;
+            for (default_enum_list_values v : VALUES) {
+                if (v.propValue.equalsIgnoreCase(str)) return v;
+            }
+            return null;
+        }
     }
 
     public static List<default_enum_list_values> default_enum_list() {
         String value = SystemProperties.get("test.default_enum_list");
-        return "".equals(value) ? List.of(default_enum_list_values.A, default_enum_list_values.C) : tryParseEnumList(default_enum_list_values::valueOf, value);
+        return "".equals(value) ? List.of(default_enum_list_values.A, default_enum_list_values.C) : tryParseEnumList(default_enum_list_values::fromPropValue, value);
     }
 }

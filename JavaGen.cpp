@@ -55,19 +55,13 @@ import java.util.stream.Collectors;
 constexpr const char* kJavaParsersAndFormatters =
     R"s(private static Boolean tryParseBoolean(String str) {
     if (str == null) return null;
-    switch (str.toLowerCase(Locale.US)) {
-        case "1":
-        case "true":
-            return Boolean.TRUE;
-        case "0":
-        case "false":
-            return Boolean.FALSE;
-        default:
-            return null;
-    }
+    if ("1".equals(str) || "true".equalsIgnoreCase(str)) return Boolean.TRUE;
+    if ("0".equals(str) || "false".equalsIgnoreCase(str)) return Boolean.FALSE;
+    return null;
 }
 
 private static Integer tryParseInteger(String str) {
+    if (str == null || str.isEmpty()) return null;
     try {
         return Integer.valueOf(str);
     } catch (NumberFormatException e) {
@@ -76,6 +70,7 @@ private static Integer tryParseInteger(String str) {
 }
 
 private static Integer tryParseUInt(String str) {
+    if (str == null || str.isEmpty()) return null;
     try {
         return Integer.parseUnsignedInt(str);
     } catch (NumberFormatException e) {
@@ -84,6 +79,7 @@ private static Integer tryParseUInt(String str) {
 }
 
 private static Long tryParseLong(String str) {
+    if (str == null || str.isEmpty()) return null;
     try {
         return Long.valueOf(str);
     } catch (NumberFormatException e) {
@@ -92,6 +88,7 @@ private static Long tryParseLong(String str) {
 }
 
 private static Long tryParseULong(String str) {
+    if (str == null || str.isEmpty()) return null;
     try {
         return Long.parseUnsignedLong(str);
     } catch (NumberFormatException e) {
@@ -100,6 +97,7 @@ private static Long tryParseULong(String str) {
 }
 
 private static Double tryParseDouble(String str) {
+    if (str == null || str.isEmpty()) return null;
     try {
         return Double.valueOf(str);
     } catch (NumberFormatException e) {
@@ -111,30 +109,33 @@ private static String tryParseString(String str) {
     return "".equals(str) ? null : str;
 }
 
-private static <T extends Enum<T>> T tryParseEnum(Function<String, T> enumParser, String str) {
-    try {
-        return enumParser.apply(str.toUpperCase(Locale.US));
-    } catch (IllegalArgumentException e) {
-        return null;
-    }
-}
 
 private static <T> List<T> tryParseList(Function<String, T> elementParser, String str) {
     if ("".equals(str)) return new ArrayList<>();
 
     List<T> ret = new ArrayList<>();
 
-    int p = 0;
-    for (;;) {
-        StringBuilder sb = new StringBuilder();
-        while (p < str.length() && str.charAt(p) != ',') {
-            if (str.charAt(p) == '\\') ++p;
-            if (p == str.length()) break;
-            sb.append(str.charAt(p++));
+    if (str.indexOf('\\') == -1) {
+        int p = 0;
+        int next;
+        while ((next = str.indexOf(',', p)) != -1) {
+            ret.add(elementParser.apply(str.substring(p, next)));
+            p = next + 1;
         }
-        ret.add(elementParser.apply(sb.toString()));
-        if (p == str.length()) break;
-        ++p;
+        ret.add(elementParser.apply(str.substring(p)));
+    } else {
+        int p = 0;
+        for (;;) {
+            StringBuilder sb = new StringBuilder();
+            while (p < str.length() && str.charAt(p) != ',') {
+                if (str.charAt(p) == '\\') ++p;
+                if (p == str.length()) break;
+                sb.append(str.charAt(p++));
+            }
+            ret.add(elementParser.apply(sb.toString()));
+            if (p == str.length()) break;
+            ++p;
+        }
     }
 
     return ret;
@@ -146,7 +147,7 @@ private static <T extends Enum<T>> List<T> tryParseEnumList(Function<String, T> 
     List<T> ret = new ArrayList<>();
 
     for (String element : str.split(",")) {
-        ret.add(tryParseEnum(enumParser, element));
+        ret.add(enumParser.apply(element));
     }
 
     return ret;
@@ -197,6 +198,7 @@ private static <T extends Enum<T>> String formatEnumList(List<T> list, Function<
 }
 )s";
 
+// Helper regexes for package name conversions.
 const std::regex kRegexDot{"\\."};
 const std::regex kRegexUnderscore{"_"};
 
@@ -312,31 +314,38 @@ std::string GetJavaLiteralDefaultValue(const sysprop::Property& prop) {
   }
 }
 
-std::string GetParsingExpression(const sysprop::Property& prop) {
+std::string GetRawParsingExpression(const sysprop::Property& prop) {
   switch (prop.type()) {
     case sysprop::Boolean:
-      return "Optional.ofNullable(tryParseBoolean(value))";
+      return "tryParseBoolean(value)";
     case sysprop::Integer:
-      return "Optional.ofNullable(tryParseInteger(value))";
+      return "tryParseInteger(value)";
     case sysprop::UInt:
-      return "Optional.ofNullable(tryParseUInt(value))";
+      return "tryParseUInt(value)";
     case sysprop::Long:
-      return "Optional.ofNullable(tryParseLong(value))";
+      return "tryParseLong(value)";
     case sysprop::ULong:
-      return "Optional.ofNullable(tryParseULong(value))";
+      return "tryParseULong(value)";
     case sysprop::Double:
-      return "Optional.ofNullable(tryParseDouble(value))";
+      return "tryParseDouble(value)";
     case sysprop::String:
-      return "Optional.ofNullable(tryParseString(value))";
+      return "tryParseString(value)";
     case sysprop::Enum:
-      return "Optional.ofNullable(tryParseEnum(" + GetJavaEnumTypeName(prop) +
-             "::valueOf, value))";
-    case sysprop::EnumList:
-      return "tryParseEnumList(" + GetJavaEnumTypeName(prop) +
-             "::valueOf, "
-             "value)";
+      return GetJavaEnumTypeName(prop) + ".fromPropValue(value)";
     default:
-      break;
+      __builtin_unreachable();
+  }
+}
+
+std::string GetParsingExpression(const sysprop::Property& prop) {
+  if (!IsListProp(prop)) {
+    return "Optional.ofNullable(" + GetRawParsingExpression(prop) + ")";
+  }
+
+  if (prop.type() == sysprop::EnumList) {
+    return "tryParseEnumList(" + GetJavaEnumTypeName(prop) +
+           "::fromPropValue, "
+           "value)";
   }
 
   // The remaining cases are lists for types other than Enum which share the
@@ -469,6 +478,21 @@ std::string GenerateJavaClass(const sysprop::Properties& props,
       writer.Write("return propValue;\n");
       writer.Dedent();
       writer.Write("}\n");
+      std::string enum_type = GetJavaEnumTypeName(prop);
+      writer.Write(
+          "private static final %s[] VALUES = values();\n"
+          "public static %s fromPropValue(String str) {\n",
+          enum_type.c_str(), enum_type.c_str());
+      writer.Indent();
+      writer.Write("if (str == null) return null;\n");
+      writer.Write("for (%s v : VALUES) {\n", enum_type.c_str());
+      writer.Indent();
+      writer.Write("if (v.propValue.equalsIgnoreCase(str)) return v;\n");
+      writer.Dedent();
+      writer.Write("}\n");
+      writer.Write("return null;\n");
+      writer.Dedent();
+      writer.Write("}\n");
       writer.Dedent();
       writer.Write("}\n\n");
     }
@@ -518,7 +542,9 @@ std::string GenerateJavaClass(const sysprop::Properties& props,
     } else if (prop.default_value().empty()) {
       writer.Write("return %s;\n", GetParsingExpression(prop).c_str());
     } else {
-      writer.Write("return %s.orElse(%s);\n", GetParsingExpression(prop).c_str(),
+      writer.Write("%s parsed = %s;\n", prop_type.c_str(),
+                   GetRawParsingExpression(prop).c_str());
+      writer.Write("return parsed != null ? parsed : %s;\n",
                    GetJavaLiteralDefaultValue(prop).c_str());
     }
     writer.Dedent();
