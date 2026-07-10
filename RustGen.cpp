@@ -21,6 +21,7 @@
 #include <android-base/file.h>
 #include <android-base/strings.h>
 
+#include <filesystem>
 #include <regex>
 #include <string>
 
@@ -475,6 +476,13 @@ Result<void> GenerateRustLibrary(const std::string& input_file_path,
     props = std::move(*res);
   } else {
     return res.error();
+  }
+
+  std::error_code ec;
+  std::filesystem::create_directories(rust_output_dir, ec);
+  if (ec) {
+    return Errorf("Creating directory to {} failed: {}", rust_output_dir,
+                  ec.message());
   }
 
   std::string lib_path = rust_output_dir + "/mod.rs";

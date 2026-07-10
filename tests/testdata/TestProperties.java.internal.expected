@@ -504,4 +504,14 @@ public final class TestProperties {
         String value = SystemProperties.get("test.default_enum_list");
         return "".equals(value) ? List.of(default_enum_list_values.A, default_enum_list_values.C) : tryParseEnumList(default_enum_list_values::fromPropValue, value);
     }
+
+    public static Boolean readwrite_bool_with_default() {
+        String value = SystemProperties.get("test.readwrite_bool_with_default");
+        Boolean parsed = tryParseBoolean(value);
+        return parsed != null ? parsed : true;
+    }
+
+    public static void readwrite_bool_with_default(Boolean value) {
+        SystemProperties.set("test.readwrite_bool_with_default", value == null ? "" : value.toString());
+    }
 }
