@@ -159,31 +159,54 @@ template <typename T> inline T TryParse(const char* str) {
     }
 }
 
-[[maybe_unused]] std::string FormatValue(const std::optional<std::int32_t>& value) {
-    return value ? std::to_string(*value) : "";
+[[maybe_unused]] std::string FormatValue(std::int32_t value) {
+    return std::to_string(value);
 }
 
-[[maybe_unused]] std::string FormatValue(const std::optional<std::uint32_t>& value) {
-    return value ? std::to_string(*value) : "";
+[[maybe_unused]] std::string FormatValue(std::uint32_t value) {
+    return std::to_string(value);
 }
 
-[[maybe_unused]] std::string FormatValue(const std::optional<std::int64_t>& value) {
-    return value ? std::to_string(*value) : "";
+[[maybe_unused]] std::string FormatValue(std::int64_t value) {
+    return std::to_string(value);
 }
 
-[[maybe_unused]] std::string FormatValue(const std::optional<std::uint64_t>& value) {
-    return value ? std::to_string(*value) : "";
+[[maybe_unused]] std::string FormatValue(std::uint64_t value) {
+    return std::to_string(value);
 }
 
-[[maybe_unused]] std::string FormatValue(const std::optional<double>& value) {
-    if (!value) return "";
+[[maybe_unused]] std::string FormatValue(double value) {
     char buf[1024];
-    std::snprintf(buf, sizeof(buf), "%.*g", std::numeric_limits<double>::max_digits10, *value);
+    std::snprintf(buf, sizeof(buf), "%.*g", std::numeric_limits<double>::max_digits10, value);
     return buf;
 }
 
+[[maybe_unused]] std::string FormatValue(bool value) {
+    return value ? "true" : "false";
+}
+
+[[maybe_unused]] std::string FormatValue(const std::optional<std::int32_t>& value) {
+    return value ? FormatValue(*value) : "";
+}
+
+[[maybe_unused]] std::string FormatValue(const std::optional<std::uint32_t>& value) {
+    return value ? FormatValue(*value) : "";
+}
+
+[[maybe_unused]] std::string FormatValue(const std::optional<std::int64_t>& value) {
+    return value ? FormatValue(*value) : "";
+}
+
+[[maybe_unused]] std::string FormatValue(const std::optional<std::uint64_t>& value) {
+    return value ? FormatValue(*value) : "";
+}
+
+[[maybe_unused]] std::string FormatValue(const std::optional<double>& value) {
+    return value ? FormatValue(*value) : "";
+}
+
 [[maybe_unused]] std::string FormatValue(const std::optional<bool>& value) {
-    return value ? (*value ? "true" : "false") : "";
+    return value ? FormatValue(*value) : "";
 }
 
 template <typename T>
@@ -474,13 +497,11 @@ std::string GenerateSource(const sysprop::Properties& props,
     writer.Write("}\n\n");
 
     if (prop.access() != sysprop::Readonly) {
-      writer.Write("std::string FormatValue(std::optional<%s> value) {\n",
-                   enum_name.c_str());
+      writer.Write("std::string FormatValue(%s value) {\n", enum_name.c_str());
       writer.Indent();
-      writer.Write("if (!value) return \"\";\n");
       writer.Write("for (auto [name, val] : %s_list) {\n", prop_id.c_str());
       writer.Indent();
-      writer.Write("if (val == *value) {\n");
+      writer.Write("if (val == value) {\n");
       writer.Indent();
       writer.Write("return name;\n");
       writer.Dedent();
@@ -490,10 +511,17 @@ std::string GenerateSource(const sysprop::Properties& props,
 
       writer.Write(
           "LOG_ALWAYS_FATAL(\"Invalid value %%d for property %s\", "
-          "static_cast<std::int32_t>(*value));\n",
+          "static_cast<std::int32_t>(value));\n",
           prop.prop_name().c_str());
 
       writer.Write("__builtin_unreachable();\n");
+      writer.Dedent();
+      writer.Write("}\n\n");
+
+      writer.Write("std::string FormatValue(std::optional<%s> value) {\n",
+                   enum_name.c_str());
+      writer.Indent();
+      writer.Write("return value ? FormatValue(*value) : \"\";\n");
       writer.Dedent();
       writer.Write("}\n\n");
     }

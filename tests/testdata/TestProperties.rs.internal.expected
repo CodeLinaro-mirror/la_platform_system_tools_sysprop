@@ -680,3 +680,21 @@ pub fn default_enum_list() -> std::result::Result<Vec<DefaultEnumListValues>, Sy
     })
 }
 
+/// The property name of the "readwrite_bool_with_default" API.
+pub const READWRITE_BOOL_WITH_DEFAULT_PROP: &str = "test.readwrite_bool_with_default";
+
+/// Returns the value of the property 'test.readwrite_bool_with_default' if set.
+pub fn readwrite_bool_with_default() -> std::result::Result<bool, SysPropError> {
+    let val_opt = system_properties::read(READWRITE_BOOL_WITH_DEFAULT_PROP)
+        .map_err(SysPropError::FetchError)?;
+    Ok(val_opt
+        .and_then(|val| parsers_formatters::parse_bool(val.as_str()).ok())
+        .unwrap_or(true))
+}
+
+/// Sets the value of the property 'test.readwrite_bool_with_default', returns 'Ok' if successful.
+pub fn set_readwrite_bool_with_default(v: bool) -> std::result::Result<(), SysPropError> {
+    let value = parsers_formatters::format_bool(&v);
+    system_properties::write(READWRITE_BOOL_WITH_DEFAULT_PROP, value.as_str()).map_err(SysPropError::SetError)
+}
+

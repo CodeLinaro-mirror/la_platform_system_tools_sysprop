@@ -280,3 +280,13 @@ prop {
     prop_name: "test.default_enum_list"
     default_value: "a,c"
 }
+
+prop {
+    api_name: "readwrite_bool_with_default"
+    type: Boolean
+    scope: Internal
+    access: ReadWrite
+    prop_name: "test.readwrite_bool_with_default"
+    default_value: "true"
+}
+
