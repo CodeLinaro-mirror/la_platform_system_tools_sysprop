@@ -49,6 +49,7 @@ constexpr const char* kCppSourceIncludes =
     R"(#include <cctype>
 #include <cerrno>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <limits>
 #include <utility>
